@@ -49,6 +49,11 @@ class Pendonor extends Model
         return $this->hasMany(PendaftaranKegiatan::class);
     }
 
+    public function panggilan(): HasMany
+    {
+        return $this->hasMany(PanggilanPendonor::class)->orderByDesc('dikirim_pada')->orderByDesc('id');
+    }
+
     public function pemeriksaan(): HasMany
     {
         return $this->hasMany(PemeriksaanDonor::class)->orderByDesc('tanggal')->orderByDesc('id');
