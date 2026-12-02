@@ -21,6 +21,7 @@ class PanggilanController extends Controller
         $golongan = in_array($request->query('golongan'), ['A', 'B', 'AB', 'O'], true) ? $request->query('golongan') : null;
         $rhesus = in_array($request->query('rhesus'), ['pos', 'neg'], true) ? $request->query('rhesus') : null;
         $kota = $request->has('kota') ? $request->query('kota') : Instansi::where('tipe', 'pmi')->orderBy('id')->value('kota');
+        $status = in_array($request->query('status'), array_keys(PanggilanPendonor::STATUS), true) ? $request->query('status') : null;
 
         $kandidat = ($golongan && $rhesus)
             ? $this->panggilan->cariPendonorSesuai($golongan, $rhesus, $kota ?: null)
@@ -32,7 +33,10 @@ class PanggilanController extends Controller
             'rhesus'   => $rhesus,
             'kota'     => $kota,
             'kandidat' => $kandidat,
-            'rekap'    => PanggilanPendonor::with(['pendonor', 'pengirim'])->orderByDesc('dikirim_pada')->orderByDesc('id')->paginate(10),
+                        'rekap'    => PanggilanPendonor::with(['pendonor', 'pengirim'])
+                ->when($status, fn ($q) => $q->where('status', $status))
+                ->orderByDesc('dikirim_pada')->orderByDesc('id')->paginate(10)->withQueryString(),
+            'status'   => $status,
             'hitung'   => PanggilanPendonor::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
         ]);
     }
