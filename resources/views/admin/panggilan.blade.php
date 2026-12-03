@@ -77,7 +77,15 @@
                 <td class="p-3 max-w-xs truncate text-gray-600" title="{{ $c->pesan }}">{{ $c->pesan }}</td>
                 <td class="p-3"><span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $tone[$c->status] }}">{{ \App\Models\PanggilanPendonor::STATUS[$c->status] }}</span></td>
                 <td class="p-3 text-gray-500">{{ $c->direspons_pada?->format('Y-m-d H:i') ?? '-' }}</td>
-                <td class="p-3"><span class="text-gray-400">-</span></td>
+                <td class="p-3">
+                    @if ($c->status === 'terkirim')
+                        <form method="POST" action="{{ route('admin.panggilan.tarik', $c) }}" onsubmit="return confirm('Tarik panggilan ini?')">@csrf @method('DELETE')
+                            <button class="rounded-md border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-600 hover:bg-red-50">Tarik</button>
+                        </form>
+                    @else
+                        <span class="text-gray-400">-</span>
+                    @endif
+                </td>
             </tr>
         @empty
             <tr><td colspan="7" class="p-6 text-center text-gray-500">Belum ada panggilan dikirim.</td></tr>

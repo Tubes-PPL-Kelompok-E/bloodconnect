@@ -126,6 +126,7 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     // Panggil pendonor (pencocokan golongan darah)
     Route::get('panggilan', [PanggilanController::class, 'index'])->name('admin.panggilan');
     Route::post('panggilan', [PanggilanController::class, 'store'])->name('admin.panggilan.store');
+    Route::delete('panggilan/{panggilan}', [PanggilanController::class, 'tarik'])->name('admin.panggilan.tarik');
 
     // Instansi (PMI dan rumah sakit), akun pengguna
     Route::resource('instansi', InstansiController::class)->except(['show']);

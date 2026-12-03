@@ -62,5 +62,17 @@ class PanggilanController extends Controller
             ? $redirect->with('success', "{$terkirim} panggilan terkirim sebagai notifikasi dalam aplikasi.")
             : $redirect->withErrors(['panggilan' => 'Tidak ada panggilan terkirim: pendonor yang dipilih tidak sesuai, belum layak, atau sudah dipanggil.']);
     }
+    
+    /** Tarik panggilan yang belum dijawab pendonor. */
+    public function tarik(Request $request, PanggilanPendonor $panggilan)
+    {
+        try {
+            $this->panggilan->tarik($panggilan, $request->user());
+        } catch (PendaftaranDitolak $e) {
+            return back()->withErrors(['panggilan' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Panggilan ditarik. Pendonor diberi tahu.');
+    }
 
 }
