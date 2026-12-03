@@ -75,4 +75,22 @@ class PanggilanController extends Controller
         return back()->with('success', 'Panggilan ditarik. Pendonor diberi tahu.');
     }
 
+    
+    /** Ubah pesan panggilan yang belum dijawab pendonor. */
+    public function update(Request $request, PanggilanPendonor $panggilan)
+    {
+        $data = $request->validate(
+            ['pesan' => ['required', 'string', 'max:500']],
+            ['pesan.required' => 'Pesan panggilan wajib diisi.']
+        );
+
+        try {
+            $this->panggilan->ubahPesan($panggilan, $data['pesan'], $request->user());
+        } catch (PendaftaranDitolak $e) {
+            return back()->withErrors(['panggilan' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Pesan panggilan diubah. Pendonor diberi tahu.');
+    }
+
 }

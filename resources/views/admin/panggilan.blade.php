@@ -79,6 +79,14 @@
                 <td class="p-3 text-gray-500">{{ $c->direspons_pada?->format('Y-m-d H:i') ?? '-' }}</td>
                 <td class="p-3">
                     @if ($c->status === 'terkirim')
+                        <details class="mb-1">
+                            <summary class="inline-block cursor-pointer rounded-md border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700 hover:bg-gray-50">Ubah</summary>
+                            <form method="POST" action="{{ route('admin.panggilan.update', $c) }}" class="mt-2 w-64">
+                                @csrf @method('PUT')
+                                <textarea name="pesan" rows="3" required maxlength="500" class="w-full {{ $inp }}">{{ $c->pesan }}</textarea>
+                                <button class="mt-1 rounded-md bg-gray-800 px-2 py-1 text-[10px] font-semibold text-white">Simpan</button>
+                            </form>
+                        </details>
                         <form method="POST" action="{{ route('admin.panggilan.tarik', $c) }}" onsubmit="return confirm('Tarik panggilan ini?')">@csrf @method('DELETE')
                             <button class="rounded-md border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-600 hover:bg-red-50">Tarik</button>
                         </form>

@@ -167,4 +167,46 @@ class PanggilanService
             return $p;
         });
     }
+
+    
+    /**
+     * Admin mengubah pesan panggilan yang belum dijawab. Baris dikunci agar tidak bentrok dengan jawaban pendonor.
+     *
+     * @throws PendaftaranDitolak bila panggilan sudah dijawab atau sudah ditarik
+     */
+    public function ubahPesan(PanggilanPendonor $panggilan, string $pesanBaru, User $oleh): PanggilanPendonor
+    {
+        return DB::transaction(function () use ($panggilan, $pesanBaru, $oleh) {
+            $p = PanggilanPendonor::whereKey($panggilan->id)->lockForUpdate()->firstOrFail();
+
+            if ($p->status !== 'terkirim') {
+                throw new PendaftaranDitolak('Hanya pesan panggilan yang belum dijawab yang dapat diubah.');
+            }
+
+            $pesanLama = $p->pesan;
+
+            if ($pesanLama === $pesanBaru) {
+                return $p;
+            }
+
+            $p->update(['pesan' => $pesanBaru]);
+
+            if ($p->pendonor->user) {
+                $this->notifikasi->kirim(
+                    $p->pendonor->user, 'panggilan',
+                    "Pesan panggilan donor golongan {$p->golonganLengkap()} diperbarui",
+                    $pesanBaru,
+                    route('pendonor.panggilan.show', $p)
+                );
+            }
+
+            LogTransaksi::catat(
+                'panggilan_diubah', 'panggilan', $p->id,
+                "Pesan panggilan #{$p->id} untuk {$p->pendonor->nama} diubah.",
+                ['lama' => ['pesan' => $pesanLama], 'baru' => ['pesan' => $pesanBaru], 'user' => $oleh]
+            );
+
+            return $p;
+        });
+    }
 }
