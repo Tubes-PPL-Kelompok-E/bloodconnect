@@ -40,6 +40,7 @@
         ],
     };
 
+    $belumDibaca = \App\Models\Notifikasi::where('user_id', $user->id)->whereNull('dibaca_pada')->count();
 @endphp
 
 <header class="bg-red-700 text-white">
@@ -68,6 +69,12 @@
 
         {{-- Kanan: akun --}}
         <div class="flex items-center gap-3">
+            <a href="{{ route('notifikasi.index') }}" class="relative p-2 rounded-full hover:bg-white/10" aria-label="Notifikasi{{ $belumDibaca ? ' (' . $belumDibaca . ' belum dibaca)' : '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+                @if ($belumDibaca)
+                    <span class="absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-amber-400 px-1 text-center text-[10px] font-bold leading-[18px] text-red-900">{{ $belumDibaca > 99 ? '99+' : $belumDibaca }}</span>
+                @endif
+            </a>
             <details class="relative">
                 <summary class="list-none cursor-pointer flex items-center gap-2 rounded-xl bg-red-900/50 border border-white/20 px-3 py-2 text-sm hover:bg-red-900/70">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z"/></svg>
