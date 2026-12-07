@@ -26,8 +26,11 @@ class StokService
      * Stok siap per golongan + rhesus (8 baris) lengkap dengan batas minimum dan penanda kritis.
      * Tanpa filter komponen: jumlah semua komponen dibandingkan dengan jumlah batas keempat komponen.
      * Dengan filter komponen: hanya komponen itu yang dibandingkan dengan batasnya sendiri.
+     *
+     * $persenAmbang (PBI-16): golongan dianggap kritis bila jumlah < batas minimum x persen / 100.
+     * Nilai 100 berarti "di bawah batas minimum" (perilaku bawaan dashboard).
      */
-    public function perGolongan(?string $komponen = null): array
+    public function perGolongan(?string $komponen = null, int $persenAmbang = 100): array
     {
         $stok = $this->stokSiapPerKombinasi();
         $batas = BatasMinimumStok::peta();
@@ -50,7 +53,7 @@ class StokService
                     'label'    => "$g ($simbol)",
                     'jumlah'   => $jumlah,
                     'minimum'  => $minimum,
-                    'kritis'   => $minimum > 0 && $jumlah < $minimum,
+                    'kritis'   => $minimum > 0 && $jumlah * 100 < $minimum * $persenAmbang,
                 ];
             }
         }
@@ -58,10 +61,13 @@ class StokService
         return $baris;
     }
 
-    /** Kantong Ready dengan sisa masa simpan kurang dari ambang (FEFO Alert), kedaluwarsa terdekat dulu. */
-    public function queryAlertKedaluwarsa()
+    /**
+     * Kantong Ready dengan sisa masa simpan kurang dari ambang (FEFO Alert), kedaluwarsa terdekat dulu.
+     * $ambang (hari) dari aturan peringatan PBI-16; tanpa argumen memakai ambang bawaan config.
+     */
+    public function queryAlertKedaluwarsa(?int $ambang = null)
     {
-        $ambang = config('bloodconnect.ambang_kedaluwarsa_hari');
+        $ambang ??= (int) config('bloodconnect.ambang_kedaluwarsa_hari');
 
         return KantongDarah::siapPakai()
             ->whereDate('tanggal_kedaluwarsa', '<', today()->addDays($ambang))
