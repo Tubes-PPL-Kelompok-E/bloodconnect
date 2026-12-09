@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\PemusnahanController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\Rs\PermintaanController as RsPermintaanController;
+use App\Http\Controllers\Admin\PermintaanController;
 
 Route::get('/', fn () => Auth::check()
     ? redirect()->route(Auth::user()->homeRoute())
@@ -58,6 +60,18 @@ Route::middleware('auth')->group(function () {
 Route::get('/petugas/dashboard', [DashboardController::class, 'rs'])
     ->middleware(['auth', 'role:petugas_rs'])->name('petugas.dashboard');
 
+    // Permintaan darah dari sisi Admin RS
+Route::middleware(['auth', 'role:petugas_rs'])->prefix('rs')->group(function () {
+    Route::get('permintaan', [RsPermintaanController::class, 'index'])->name('rs.permintaan');
+    Route::get('permintaan/buat', [RsPermintaanController::class, 'create'])->name('rs.permintaan.create');
+    Route::post('permintaan', [RsPermintaanController::class, 'store'])->name('rs.permintaan.store');
+    Route::get('permintaan/{permintaan}', [RsPermintaanController::class, 'show'])->name('rs.permintaan.show');
+    Route::get('permintaan/{permintaan}/ubah', [RsPermintaanController::class, 'edit'])->name('rs.permintaan.edit');
+    Route::put('permintaan/{permintaan}', [RsPermintaanController::class, 'update'])->name('rs.permintaan.update');
+    Route::post('permintaan/{permintaan}/konfirmasi', [RsPermintaanController::class, 'konfirmasi'])->name('rs.permintaan.konfirmasi');
+    Route::patch('permintaan/{permintaan}/batalkan', [RsPermintaanController::class, 'batalkan'])->name('rs.permintaan.batalkan');
+});
+
 // Pendonor
 Route::middleware(['auth', 'role:pendonor'])->prefix('pendonor')->group(function () {
     Route::get('dashboard', [PendonorDashboardController::class, 'index'])->name('pendonor.dashboard');
@@ -76,6 +90,12 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::put('batas-minimum', [BatasMinimumController::class, 'update'])->name('admin.batas-minimum.update');
     Route::delete('batas-minimum', [BatasMinimumController::class, 'reset'])->name('admin.batas-minimum.reset');
     Route::get('stok-darah', [KantongDarahController::class, 'index'])->name('admin.stok');
+    // Permintaan darah rumah sakit (PBI-14)
+    Route::get('permintaan-rs', [PermintaanController::class, 'index'])->name('admin.permintaan');
+    Route::get('permintaan-rs/create', [PermintaanController::class, 'create'])->name('admin.permintaan.create');
+    Route::post('permintaan-rs', [PermintaanController::class, 'store'])->name('admin.permintaan.store');
+
+   
     Route::get('kantong-darah/create', [KantongDarahController::class, 'create'])->name('admin.kantong.create');
     Route::get('kantong-darah/cek-batch', [KantongDarahController::class, 'cekBatch'])->name('admin.kantong.cek');
     Route::post('kantong-darah', [KantongDarahController::class, 'store'])->name('admin.kantong.store');
