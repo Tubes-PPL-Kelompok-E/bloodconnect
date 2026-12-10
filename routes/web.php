@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\PemusnahanController;
 use App\Http\Controllers\Admin\PanggilanController;
+use App\Http\Controllers\NotifikasiController;
 
 Route::get('/', fn () => Auth::check()
     ? redirect()->route(Auth::user()->homeRoute())
@@ -46,6 +47,12 @@ Route::middleware('auth')->group(function () {
     // Data dashboard 
     Route::get('/dashboard/data', [DashboardController::class, 'data'])
         ->middleware('role:admin_pmi|petugas_rs')->name('dashboard.data');
+    // Notifikasi dalam aplikasi (semua pengguna yang login)
+    Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::delete('/notifikasi/dibaca', [NotifikasiController::class, 'hapusDibaca'])->name('notifikasi.hapus-dibaca');
+    Route::delete('/notifikasi/{notifikasi}', [NotifikasiController::class, 'hapus'])->name('notifikasi.hapus');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
+    Route::get('/notifikasi/{notifikasi}/baca', [NotifikasiController::class, 'baca'])->name('notifikasi.baca');
 });
 
 // Admin RS

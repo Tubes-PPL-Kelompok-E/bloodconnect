@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 /**
@@ -42,6 +43,8 @@ class LogTransaksi extends Model
         'pendonor_diubah'      => 'Data pendonor diubah',
         'pemeriksaan_donor'    => 'Pemeriksaan pra-donor',
         'lokasi_diubah'        => 'Lokasi penyimpanan diubah',
+        'log_diekspor'         => 'Log audit diekspor',
+        'catatan_tinjauan'     => 'Catatan tinjauan ditambahkan',
     ];
 
     protected static function booted(): void
@@ -73,9 +76,14 @@ class LogTransaksi extends Model
         ]);
     }
 
+    public function catatanTinjauan(): HasMany
+    {
+        return $this->hasMany(CatatanTinjauan::class, 'log_id')->orderBy('id');
+    }
+
     public const ENTITAS = [
         'kantong' => 'Kantong darah', 'kegiatan' => 'Kegiatan donor', 'pendonor' => 'Pendonor',
-        'lokasi' => 'Lokasi penyimpanan', 'batas_minimum' => 'Batas minimum', 'sistem' => 'Sistem',
+        'lokasi' => 'Lokasi penyimpanan', 'batas_minimum' => 'Batas minimum', 'sistem' => 'Sistem', 'log' => 'Log audit',
     ];
 
     public function labelAksi(): string
