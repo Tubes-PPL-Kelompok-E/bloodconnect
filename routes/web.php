@@ -20,6 +20,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\PemusnahanController;
+use App\Http\Controllers\Admin\PanggilanController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\Rs\PermintaanController as RsPermintaanController;
 use App\Http\Controllers\Admin\PermintaanController;
@@ -155,6 +156,12 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::put('pendonor/{pendonor}/donasi/{donasi}', [PendonorController::class, 'ubahDonasi'])->name('admin.pendonor.donasi.update');
     Route::delete('pendonor/{pendonor}/donasi/{donasi}', [PendonorController::class, 'hapusDonasi'])->name('admin.pendonor.donasi.destroy');
     Route::post('pendonor/{pendonor}/pemeriksaan', [PendonorController::class, 'periksa'])->name('admin.pendonor.pemeriksaan');
+
+    // Panggil pendonor (pencocokan golongan darah)
+    Route::get('panggilan', [PanggilanController::class, 'index'])->name('admin.panggilan');
+    Route::post('panggilan', [PanggilanController::class, 'store'])->name('admin.panggilan.store');
+    Route::delete('panggilan/{panggilan}', [PanggilanController::class, 'tarik'])->name('admin.panggilan.tarik');
+    Route::put('panggilan/{panggilan}', [PanggilanController::class, 'update'])->name('admin.panggilan.update');
 
     // Instansi (PMI dan rumah sakit), akun pengguna
     Route::resource('instansi', InstansiController::class)->except(['show']);
