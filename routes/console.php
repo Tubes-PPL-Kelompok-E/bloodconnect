@@ -11,6 +11,9 @@ Artisan::command('inspire', function () {
 // Tandai kantong kedaluwarsa tiap jam (saat pengembangan: "php artisan schedule:work")
 Schedule::command('bloodconnect:tandai-kedaluwarsa')->hourly()->withoutOverlapping();
 
+// Peringatan otomatis sesuai aturan di menu Aturan Peringatan (PBI-16): stok kritis dan kantong hampir kedaluwarsa
+Schedule::command('bloodconnect:cek-peringatan')->hourly()->withoutOverlapping();
+
 Schedule::command('kantong:tandai-kedaluwarsa')
     ->dailyAt('00:05')
     ->timezone('Asia/Jakarta')

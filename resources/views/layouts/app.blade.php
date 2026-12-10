@@ -24,7 +24,7 @@
 
     $menus = match (true) {
         $user->hasRole('admin_pmi') => [
-            ['Dashboard', route('admin.dashboard'), request()->routeIs('admin.dashboard', 'admin.batas-minimum*')],
+            ['Dashboard', route('admin.dashboard'), request()->routeIs('admin.dashboard', 'admin.batas-minimum*', 'admin.aturan-peringatan*')],
             ['Stok Darah', route('admin.stok'), request()->routeIs('admin.stok', 'admin.kantong.*', 'admin.uji-saring*', 'admin.lokasi*')],
             ['Pendonor', route('admin.pendonor'), request()->routeIs('admin.pendonor*')],
             ['Kegiatan Donor', route('admin.kegiatan'), request()->routeIs('admin.kegiatan*')],
@@ -90,6 +90,7 @@
                         <a href="{{ route('users.index') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Kelola Akun</a>
                         <a href="{{ route('instansi.index') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Data Instansi</a>
                         <a href="{{ route('admin.batas-minimum') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Batas Minimum Stok</a>
+                        <a href="{{ route('admin.aturan-peringatan') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Aturan Peringatan</a>
                     @endrole
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

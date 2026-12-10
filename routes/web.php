@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AturanPeringatanController;
 use App\Http\Controllers\Admin\BatasMinimumController;
 use App\Http\Controllers\Admin\KegiatanDonorController;
 use App\Http\Controllers\Admin\LokasiPenyimpananController;
@@ -75,6 +76,12 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::get('batas-minimum', [BatasMinimumController::class, 'index'])->name('admin.batas-minimum');
     Route::put('batas-minimum', [BatasMinimumController::class, 'update'])->name('admin.batas-minimum.update');
     Route::delete('batas-minimum', [BatasMinimumController::class, 'reset'])->name('admin.batas-minimum.reset');
+
+    // Aturan peringatan otomatis (stok kritis dan kantong hampir kedaluwarsa) + riwayat peringatan
+    Route::get('aturan-peringatan', [AturanPeringatanController::class, 'index'])->name('admin.aturan-peringatan');
+    Route::post('aturan-peringatan', [AturanPeringatanController::class, 'store'])->name('admin.aturan-peringatan.store');
+    Route::put('aturan-peringatan/{aturan}', [AturanPeringatanController::class, 'update'])->name('admin.aturan-peringatan.update');
+    Route::delete('aturan-peringatan/{aturan}', [AturanPeringatanController::class, 'destroy'])->name('admin.aturan-peringatan.destroy');
     Route::get('stok-darah', [KantongDarahController::class, 'index'])->name('admin.stok');
     Route::get('kantong-darah/create', [KantongDarahController::class, 'create'])->name('admin.kantong.create');
     Route::get('kantong-darah/cek-batch', [KantongDarahController::class, 'cekBatch'])->name('admin.kantong.cek');

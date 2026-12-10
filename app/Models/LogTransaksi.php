@@ -28,6 +28,9 @@ class LogTransaksi extends Model
 
     public const AKSI = [
         'kantong_masuk'        => 'Kantong masuk',
+        'aturan_peringatan_dibuat'  => 'Aturan peringatan dibuat',
+        'aturan_peringatan_diubah'  => 'Ambang aturan peringatan diubah',
+        'aturan_peringatan_dihapus' => 'Aturan peringatan dihapus',
         'kantong_diubah'       => 'Data kantong diubah',
         'kantong_dihapus'      => 'Kantong dihapus',
         'donasi_dicatat'       => 'Donasi dicatat',
@@ -84,6 +87,7 @@ class LogTransaksi extends Model
     public const ENTITAS = [
         'kantong' => 'Kantong darah', 'kegiatan' => 'Kegiatan donor', 'pendonor' => 'Pendonor',
         'lokasi' => 'Lokasi penyimpanan', 'batas_minimum' => 'Batas minimum', 'sistem' => 'Sistem', 'log' => 'Log audit',
+        'aturan_peringatan' => 'Aturan peringatan',
     ];
 
     public function labelAksi(): string
