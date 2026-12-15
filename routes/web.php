@@ -20,6 +20,8 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\PemusnahanController;
+use App\Http\Controllers\Admin\PermintaanDarahController as AdminPermintaanDarahController;
+use App\Http\Controllers\Petugas\PermintaanDarahController as PetugasPermintaanDarahController;
 use App\Http\Controllers\NotifikasiController;
 
 Route::get('/', fn () => Auth::check()
@@ -55,9 +57,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifikasi/{notifikasi}/baca', [NotifikasiController::class, 'baca'])->name('notifikasi.baca');
 });
 
-// Admin RS
-Route::get('/petugas/dashboard', [DashboardController::class, 'rs'])
-    ->middleware(['auth', 'role:petugas_rs'])->name('petugas.dashboard');
+// Admin RS (Petugas Rumah Sakit)
+Route::middleware(['auth', 'role:petugas_rs'])->prefix('petugas')->group(function () {
+    Route::get('dashboard', [DashboardController::class, 'rs'])->name('petugas.dashboard');
+    Route::get('permintaan-darah', [PetugasPermintaanDarahController::class, 'index'])->name('petugas.permintaan.index');
+    Route::get('permintaan-darah/buat', [PetugasPermintaanDarahController::class, 'create'])->name('petugas.permintaan.create');
+    Route::post('permintaan-darah', [PetugasPermintaanDarahController::class, 'store'])->name('petugas.permintaan.store');
+    Route::get('permintaan-darah/{permintaan}', [PetugasPermintaanDarahController::class, 'show'])->name('petugas.permintaan.show');
+    Route::patch('permintaan-darah/{permintaan}/batal', [PetugasPermintaanDarahController::class, 'batal'])->name('petugas.permintaan.batal');
+});
 
 // Pendonor
 Route::middleware(['auth', 'role:pendonor'])->prefix('pendonor')->group(function () {
@@ -135,6 +143,12 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::put('pendonor/{pendonor}/donasi/{donasi}', [PendonorController::class, 'ubahDonasi'])->name('admin.pendonor.donasi.update');
     Route::delete('pendonor/{pendonor}/donasi/{donasi}', [PendonorController::class, 'hapusDonasi'])->name('admin.pendonor.donasi.destroy');
     Route::post('pendonor/{pendonor}/pemeriksaan', [PendonorController::class, 'periksa'])->name('admin.pendonor.pemeriksaan');
+
+    // Permintaan darah rumah sakit & alokasi FEFO (PBI-15)
+    Route::get('permintaan-darah', [AdminPermintaanDarahController::class, 'index'])->name('admin.permintaan.index');
+    Route::get('permintaan-darah/{permintaan}', [AdminPermintaanDarahController::class, 'show'])->name('admin.permintaan.show');
+    Route::post('permintaan-darah/{permintaan}/setujui', [AdminPermintaanDarahController::class, 'setujui'])->name('admin.permintaan.setujui');
+    Route::post('permintaan-darah/{permintaan}/tolak', [AdminPermintaanDarahController::class, 'tolak'])->name('admin.permintaan.tolak');
 
     // Instansi (PMI dan rumah sakit), akun pengguna
     Route::resource('instansi', InstansiController::class)->except(['show']);

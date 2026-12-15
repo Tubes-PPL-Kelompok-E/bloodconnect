@@ -28,9 +28,11 @@
             ['Stok Darah', route('admin.stok'), request()->routeIs('admin.stok', 'admin.kantong.*', 'admin.uji-saring*', 'admin.lokasi*')],
             ['Pendonor', route('admin.pendonor'), request()->routeIs('admin.pendonor*')],
             ['Kegiatan Donor', route('admin.kegiatan'), request()->routeIs('admin.kegiatan*')],
+            ['Permintaan RS', route('admin.permintaan.index'), request()->routeIs('admin.permintaan*')],
         ],
         $user->hasRole('petugas_rs') => [
             ['Dashboard', route('petugas.dashboard'), request()->routeIs('petugas.dashboard')],
+            ['Permintaan Darah', route('petugas.permintaan.index'), request()->routeIs('petugas.permintaan*')],
         ],
         default => [
             ['Dashboard', route('pendonor.dashboard'), request()->routeIs('pendonor.dashboard')],

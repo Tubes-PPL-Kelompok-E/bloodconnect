@@ -40,6 +40,7 @@ class KantongDarah extends Model
     public const STATUS = [
         'karantina'   => 'Karantina',
         'ready'       => 'Ready',
+        'reserved'    => 'Reserved',
         'ditahan'     => 'Ditahan',
         'kedaluwarsa' => 'Kedaluwarsa',
         'dimusnahkan' => 'Dimusnahkan',
@@ -91,8 +92,13 @@ class KantongDarah extends Model
         ];
     }
 
-        public function pemusnahan(): HasOne
+    public function pemusnahan(): HasOne
     {
         return $this->hasOne(PemusnahanKantong::class, 'kantong_id');
+    }
+
+    public function alokasi(): HasOne
+    {
+        return $this->hasOne(AlokasiPermintaan::class, 'kantong_id');
     }
 }

@@ -3,8 +3,8 @@
 @php
     $statusStyle = [
         'karantina' => 'bg-amber-100 text-amber-700', 'ready' => 'bg-green-100 text-green-700',
-        'ditahan' => 'bg-red-100 text-red-700',
-        'dimusnahkan' => 'bg-gray-200 text-gray-600',
+        'reserved' => 'bg-blue-100 text-blue-700', 'ditahan' => 'bg-red-100 text-red-700',
+        'kedaluwarsa' => 'bg-red-100 text-red-700', 'dimusnahkan' => 'bg-gray-200 text-gray-600',
     ];
     $sel = 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs';
 @endphp
@@ -71,7 +71,7 @@
                             <button class="rounded border border-red-300 bg-red-50 px-3 py-2 text-[10px] font-semibold text-red-600">Catat Pemusnahan</button>
                         </form>
                     @else
-                        <span class="rounded-full px-2 py-1 font-semibold {{ $statusStyle[$k->status] }}">{{ \App\Models\KantongDarah::STATUS[$k->status] }}</span>
+                        <span class="rounded-full px-2 py-1 font-semibold {{ $statusStyle[$k->status] ?? 'bg-gray-100 text-gray-700' }}">{{ \App\Models\KantongDarah::STATUS[$k->status] ?? $k->status }}</span>
                         @if ($k->berkas_berita_acara)
                             <a href="{{ route('admin.uji-saring.berkas', $k) }}" target="_blank" class="ml-1 text-[10px] text-blue-600 underline">BA</a>
                         @endif

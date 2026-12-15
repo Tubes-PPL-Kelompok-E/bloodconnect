@@ -7,7 +7,9 @@ use App\Models\KantongDarah;
 use App\Models\KegiatanDonor;
 use App\Models\LogTransaksi;
 use App\Models\PendaftaranKegiatan;
+use App\Models\PermintaanDarah;
 use App\Models\Pendonor;
+use App\Services\PermintaanDarahService;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -26,6 +28,7 @@ class DemoSeeder extends Seeder
         $this->seedPendonor();
         $this->seedKantong($admin);
         $this->seedKegiatan($admin);
+        $this->seedPermintaan($admin);
     }
 
     private function seedPendonor(): void
@@ -205,5 +208,52 @@ class DemoSeeder extends Seeder
             'pendonor_id' => Pendonor::where('nama', 'Nadia Putri')->value('id'), 'kegiatan_id' => $kegiatan[0]->id,
             'tanggal_daftar' => now()->subDay(), 'status_kehadiran' => 'terdaftar',
         ]);
+    }
+
+    private function seedPermintaan(?User $admin): void
+    {
+        $petugasRs = User::where('email', 'petugas.rs@bloodconnect.id')->first();
+        if (! $petugasRs || ! $admin || PermintaanDarah::exists()) {
+            return;
+        }
+
+        $layanan = app(PermintaanDarahService::class);
+
+        // 1. Permintaan Darurat menunggu verifikasi PMI
+        $layanan->buat($petugasRs, [
+            'golongan'       => 'O',
+            'rhesus'         => 'pos',
+            'komponen'       => 'prc',
+            'jumlah_diminta' => 3,
+            'urgensi'        => 'darurat',
+            'nama_pasien'    => 'Tn. Hendra Wijaya',
+            'diagnosa'       => 'Perdarahan Saluran Cerna Akut',
+            'catatan_rs'     => 'Dibutuhkan segera untuk tindakan IGD.',
+        ]);
+
+        // 2. Permintaan Segera yang sudah disetujui dan dialokasikan dengan FEFO
+        $disetujui = $layanan->buat($petugasRs, [
+            'golongan'       => 'A',
+            'rhesus'         => 'pos',
+            'komponen'       => 'prc',
+            'jumlah_diminta' => 2,
+            'urgensi'        => 'segera',
+            'nama_pasien'    => 'Ny. Sari Melati',
+            'diagnosa'       => 'Persiapan Operasi Ortopedi',
+            'catatan_rs'     => 'Jadwal operasi besok pagi pukul 08.00.',
+        ]);
+        $layanan->setujuiDanAlokasikan($disetujui, $admin, null, 'Kantong siap diambil di loket distribusi UTD PMI.');
+
+        // 3. Permintaan yang ditolak karena stok komponen khusus terbatas
+        $ditolak = $layanan->buat($petugasRs, [
+            'golongan'       => 'AB',
+            'rhesus'         => 'neg',
+            'komponen'       => 'tc',
+            'jumlah_diminta' => 5,
+            'urgensi'        => 'normal',
+            'nama_pasien'    => 'An. Bima Pratama',
+            'diagnosa'       => 'Trombositopenia Berat',
+        ]);
+        $layanan->tolak($ditolak, $admin, 'Stok komponen TC golongan AB (-) belum mencukupi 5 kantong.', 'Silakan hubungi kembali setelah jadwal donor apheresis.');
     }
 }

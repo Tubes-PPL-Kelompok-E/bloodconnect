@@ -7,6 +7,7 @@
     </div>
     <div class="flex gap-2">
         <button id="btn-refresh" type="button" class="rounded-lg border border-gray-200 bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-700">&#10227; Refresh Data</button>
+        <a href="{{ route('admin.permintaan.index') }}" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700">Permintaan RS</a>
         <a href="{{ route('admin.batas-minimum') }}" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700">Batas Minimum</a>
         <a href="{{ route('admin.kantong.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700">+ Input Darah Masuk</a>
     </div>

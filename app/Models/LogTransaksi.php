@@ -48,6 +48,10 @@ class LogTransaksi extends Model
         'lokasi_diubah'        => 'Lokasi penyimpanan diubah',
         'log_diekspor'         => 'Log audit diekspor',
         'catatan_tinjauan'     => 'Catatan tinjauan ditambahkan',
+        'permintaan_dibuat'    => 'Permintaan darah diajukan',
+        'permintaan_disetujui' => 'Permintaan darah disetujui & dialokasikan',
+        'permintaan_ditolak'   => 'Permintaan darah ditolak',
+        'permintaan_dibatalkan'=> 'Permintaan darah dibatalkan',
     ];
 
     protected static function booted(): void
@@ -88,6 +92,7 @@ class LogTransaksi extends Model
         'kantong' => 'Kantong darah', 'kegiatan' => 'Kegiatan donor', 'pendonor' => 'Pendonor',
         'lokasi' => 'Lokasi penyimpanan', 'batas_minimum' => 'Batas minimum', 'sistem' => 'Sistem', 'log' => 'Log audit',
         'aturan_peringatan' => 'Aturan peringatan',
+        'permintaan' => 'Permintaan darah',
     ];
 
     public function labelAksi(): string
