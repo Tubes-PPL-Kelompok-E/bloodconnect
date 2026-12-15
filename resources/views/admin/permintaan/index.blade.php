@@ -96,6 +96,9 @@
                 <td class="p-4 text-gray-500">{{ $p->created_at->format('d-m-Y H:i') }}</td>
                 <td class="p-4">
                     <span class="rounded-full px-2.5 py-1 text-[10px] font-semibold {{ $statusBadge[$p->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $p->labelStatus() }}</span>
+                    @if ($p->isAlokasiSebagian())
+                        <span class="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Sebagian ({{ $p->jumlah_dialokasikan }}/{{ $p->jumlah_diminta }})</span>
+                    @endif
                 </td>
                 <td class="p-4 text-right">
                     <a href="{{ route('admin.permintaan.show', $p) }}"

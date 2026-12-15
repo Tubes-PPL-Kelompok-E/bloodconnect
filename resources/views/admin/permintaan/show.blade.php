@@ -12,15 +12,21 @@
         'segera'  => 'bg-amber-50 border border-amber-300 text-amber-700',
         'darurat' => 'bg-red-600 text-white',
     ];
-    $stokCukup = $kandidatFefo->count() >= $permintaan->jumlah_diminta;
+    $stokTersedia = $kandidatFefo->count();
+    $stokCukup = $stokTersedia >= $permintaan->jumlah_diminta;
+    $bisaAlokasiSebagian = $stokTersedia > 0 && $stokTersedia < $permintaan->jumlah_diminta;
+    $jumlahAkanDialokasikan = min($stokTersedia, $permintaan->jumlah_diminta);
 @endphp
 
 <div class="max-w-5xl mx-auto space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-xl font-bold text-gray-900">{{ $permintaan->nomor_permintaan }}</h1>
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusBadge[$permintaan->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $permintaan->labelStatus() }}</span>
+                @if ($permintaan->isAlokasiSebagian())
+                    <span class="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Alokasi Sebagian ({{ $permintaan->jumlah_dialokasikan }}/{{ $permintaan->jumlah_diminta }})</span>
+                @endif
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $urgensiBadge[$permintaan->urgensi] ?? 'bg-gray-100 text-gray-700' }}">{{ $permintaan->labelUrgensi() }}</span>
             </div>
             <p class="mt-1 text-xs text-gray-500">Diajukan oleh {{ $permintaan->pemohon?->name ?? '-' }} ({{ $permintaan->nama_rs }}) pada {{ $permintaan->created_at->format('d-m-Y H:i') }}</p>
@@ -54,27 +60,31 @@
                         <h2 class="text-sm font-bold text-gray-900">Alokasi Kantong Darah (Urutan FEFO)</h2>
                         <p class="text-[11px] text-gray-500">Kantong Ready yang cocok diurutkan dari tanggal kedaluwarsa paling dekat.</p>
                     </div>
-                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $stokCukup ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700' }}">
-                        Stok Ready: {{ $kandidatFefo->count() }} / {{ $permintaan->jumlah_diminta }} kantong
+                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $stokCukup ? 'bg-green-100 text-green-800' : ($bisaAlokasiSebagian ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700') }}">
+                        Stok Ready: {{ $stokTersedia }} / {{ $permintaan->jumlah_diminta }} kantong
                     </span>
                 </div>
 
-                @unless ($stokCukup)
+                @if ($stokTersedia === 0)
                     <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-                        Stok Ready untuk <b>{{ $permintaan->golonganLengkap() }} {{ strtoupper($permintaan->komponen) }}</b> saat ini tidak mencukupi jumlah yang diminta ({{ $kandidatFefo->count() }} dari {{ $permintaan->jumlah_diminta }} kantong). Anda dapat menolak permintaan ini dengan alasan stok tidak mencukupi.
+                        Stok Ready untuk <b>{{ $permintaan->golonganLengkap() }} {{ strtoupper($permintaan->komponen) }}</b> saat ini kosong (0 kantong). Silakan tolak permintaan ini dengan alasan stok kosong.
                     </div>
-                @endunless
+                @elseif ($bisaAlokasiSebagian)
+                    <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                        Stok Ready tersedia <b>{{ $stokTersedia }} dari {{ $permintaan->jumlah_diminta }} kantong</b> yang diminta. Menyetujui permintaan akan melakukan <b>alokasi sebagian ({{ $stokTersedia }} kantong FEFO)</b>, atau Anda dapat menolak permintaan di panel kanan.
+                    </div>
+                @endif
 
                 <form method="POST" action="{{ route('admin.permintaan.setujui', $permintaan) }}" class="space-y-4">
                     @csrf
                     <div class="flex flex-wrap gap-4 text-xs bg-gray-50 p-3 rounded-lg border border-gray-200">
                         <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-800">
                             <input type="radio" name="mode" value="otomatis" checked>
-                            Otomatis pilih {{ $permintaan->jumlah_diminta }} kantong FEFO teratas
+                            Otomatis pilih {{ $jumlahAkanDialokasikan }} kantong FEFO teratas{{ $bisaAlokasiSebagian ? ' (alokasi sebagian)' : '' }}
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-800">
                             <input type="radio" name="mode" value="manual">
-                            Pilih manual dari daftar FEFO ({{ $permintaan->jumlah_diminta }} kantong)
+                            Pilih manual dari daftar FEFO (maks. {{ $jumlahAkanDialokasikan }} kantong)
                         </label>
                     </div>
 
@@ -119,9 +129,13 @@
                         <input type="text" name="catatan_pmi" value="{{ old('catatan_pmi') }}" placeholder="Contoh: Siap diambil di loket distribusi UTD PMI dengan coolbox." class="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs">
                     </div>
 
-                    <button type="submit" @disabled(! $stokCukup)
-                            class="w-full rounded-lg px-4 py-2.5 text-xs font-semibold text-white {{ $stokCukup ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-300 cursor-not-allowed' }}">
-                        Setujui &amp; Alokasikan {{ $permintaan->jumlah_diminta }} Kantong (FEFO)
+                    <button type="submit" @disabled($stokTersedia === 0)
+                            class="w-full rounded-lg px-4 py-2.5 text-xs font-semibold text-white {{ $stokTersedia === 0 ? 'bg-gray-300 cursor-not-allowed' : ($bisaAlokasiSebagian ? 'bg-amber-600 hover:bg-amber-700' : 'bg-green-600 hover:bg-green-700') }}">
+                        @if ($bisaAlokasiSebagian)
+                            Setujui &amp; Alokasikan Sebagian ({{ $stokTersedia }} dari {{ $permintaan->jumlah_diminta }} Kantong FEFO)
+                        @else
+                            Setujui &amp; Alokasikan {{ $permintaan->jumlah_diminta }} Kantong (FEFO)
+                        @endif
                     </button>
                 </form>
             </section>
@@ -147,7 +161,12 @@
         </div>
     @elseif ($permintaan->status === 'disetujui')
         <section class="rounded-xl border border-green-200 bg-white p-5">
-            <h2 class="text-sm font-bold text-green-800 mb-1">Hasil Alokasi Kantong Darah (FEFO)</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <h2 class="text-sm font-bold text-green-800">Hasil Alokasi Kantong Darah (FEFO)</h2>
+                <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-semibold text-green-800">
+                    {{ $permintaan->jumlah_dialokasikan }} / {{ $permintaan->jumlah_diminta }} kantong dialokasikan
+                </span>
+            </div>
             <p class="text-xs text-gray-500 mb-3">Disetujui oleh {{ $permintaan->pemroses?->name ?? '-' }} pada {{ $permintaan->diproses_pada?->format('d-m-Y H:i') }}.</p>
             @if ($permintaan->catatan_pmi)
                 <p class="mb-3 rounded-lg bg-green-50 p-3 text-xs text-green-900"><span class="font-semibold">Catatan PMI:</span> {{ $permintaan->catatan_pmi }}</p>
@@ -179,6 +198,60 @@
                 </table>
             </div>
         </section>
+
+        {{-- Pengelolaan Alokasi: Ganti Kantong & Lepas Alokasi --}}
+        <div class="grid gap-4 lg:grid-cols-2">
+            {{-- Ubah Alokasi (Ganti Kantong) --}}
+            <section class="rounded-xl border border-gray-200 bg-white p-5">
+                <h2 class="text-sm font-bold text-gray-900">Ubah Alokasi (Ganti Kantong)</h2>
+                <p class="mt-1 text-[11px] text-gray-500">Ganti salah satu kantong teralokasi dengan kantong Ready lain yang sesuai; kantong lama otomatis kembali Ready.</p>
+
+                @if ($kandidatFefo->isNotEmpty() && $permintaan->alokasi->isNotEmpty())
+                    <form method="POST" action="{{ route('admin.permintaan.ganti-kantong', $permintaan) }}" class="mt-4 space-y-3">
+                        @csrf
+                        @method('PUT')
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Kantong Teralokasi Saat Ini</label>
+                            <select name="alokasi_id" required class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">
+                                @foreach ($permintaan->alokasi as $idx => $a)
+                                    <option value="{{ $a->id }}">#{{ $idx + 1 }} — {{ $a->kantong?->kode_batch }} (Exp: {{ $a->kantong?->tanggal_kedaluwarsa?->format('d-m-Y') }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Kantong Pengganti (Ready - Urut FEFO)</label>
+                            <select name="kantong_baru_id" required class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">
+                                @foreach ($kandidatFefo as $k)
+                                    <option value="{{ $k->id }}">{{ $k->kode_batch }} — Exp: {{ $k->tanggal_kedaluwarsa->format('d-m-Y') }} ({{ $k->sisaHari() }} hari) • {{ $k->lokasi_simpan }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Catatan Perubahan (Opsional)</label>
+                            <input type="text" name="catatan" placeholder="Contoh: Penggantian kemasan fisik kantong." class="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs">
+                        </div>
+                        <button type="submit" class="w-full rounded-lg bg-gray-800 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-900">Ganti Kantong Alokasi</button>
+                    </form>
+                @else
+                    <p class="mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-500">Tidak ada stok Ready lain dengan golongan dan komponen yang sama untuk penggantian kantong.</p>
+                @endif
+            </section>
+
+            {{-- Pelepasan Alokasi --}}
+            <section class="rounded-xl border border-amber-200 bg-white p-5 h-fit">
+                <h2 class="text-sm font-bold text-amber-900">Pelepasan Alokasi</h2>
+                <p class="mt-1 text-[11px] text-gray-500">Melepas seluruh kantong yang telah dialokasikan agar kembali berstatus <b>Ready</b> dan mengembalikan permintaan ke antrean <b>Menunggu Verifikasi</b>.</p>
+
+                <form method="POST" action="{{ route('admin.permintaan.lepas-alokasi', $permintaan) }}" class="mt-4 space-y-3" onsubmit="return confirm('Lepas seluruh alokasi pada {{ $permintaan->nomor_permintaan }} dan kembalikan kantong ke Ready?')">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Alasan Pelepasan (Opsional)</label>
+                        <input type="text" name="alasan" placeholder="Contoh: Jadwal tindakan pasien ditunda oleh RS." class="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs">
+                    </div>
+                    <button type="submit" class="w-full rounded-lg border border-amber-400 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100">Lepas Alokasi &amp; Kembalikan Kantong ke Ready</button>
+                </form>
+            </section>
+        </div>
     @elseif ($permintaan->status === 'ditolak')
         <section class="rounded-xl border border-red-200 bg-red-50 p-5 text-xs text-red-800">
             <h2 class="font-bold text-red-900">Permintaan Ditolak</h2>

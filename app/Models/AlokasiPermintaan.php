@@ -12,6 +12,7 @@ class AlokasiPermintaan extends Model
     protected $fillable = [
         'permintaan_id',
         'kantong_id',
+        'lokasi_asal',
         'dialokasikan_oleh',
         'dialokasikan_pada',
         'catatan',

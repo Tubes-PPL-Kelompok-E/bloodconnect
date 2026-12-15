@@ -28,7 +28,7 @@ return new class extends Migration
             $table->string('nama_pasien', 120)->nullable();
             $table->string('diagnosa', 255)->nullable();
             $table->text('catatan_rs')->nullable();
-            $table->string('status', 20)->default('menunggu'); // menunggu, disetujui, ditolak
+            $table->string('status', 20)->default('menunggu'); // menunggu, disetujui, ditolak, dibatalkan
             $table->text('alasan_penolakan')->nullable();
             $table->text('catatan_pmi')->nullable();
             $table->foreignId('diproses_oleh')->nullable()->constrained('users')->nullOnDelete();
@@ -43,6 +43,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('permintaan_id')->constrained('permintaan_darah')->cascadeOnDelete();
             $table->foreignId('kantong_id')->unique()->constrained('kantong_darah')->restrictOnDelete();
+            $table->string('lokasi_asal', 100)->nullable();
             $table->foreignId('dialokasikan_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->dateTime('dialokasikan_pada');
             $table->string('catatan', 255)->nullable();

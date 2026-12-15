@@ -148,6 +148,8 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::get('permintaan-darah', [AdminPermintaanDarahController::class, 'index'])->name('admin.permintaan.index');
     Route::get('permintaan-darah/{permintaan}', [AdminPermintaanDarahController::class, 'show'])->name('admin.permintaan.show');
     Route::post('permintaan-darah/{permintaan}/setujui', [AdminPermintaanDarahController::class, 'setujui'])->name('admin.permintaan.setujui');
+    Route::put('permintaan-darah/{permintaan}/ganti-kantong', [AdminPermintaanDarahController::class, 'gantiKantong'])->name('admin.permintaan.ganti-kantong');
+    Route::post('permintaan-darah/{permintaan}/lepas-alokasi', [AdminPermintaanDarahController::class, 'lepasAlokasi'])->name('admin.permintaan.lepas-alokasi');
     Route::post('permintaan-darah/{permintaan}/tolak', [AdminPermintaanDarahController::class, 'tolak'])->name('admin.permintaan.tolak');
 
     // Instansi (PMI dan rumah sakit), akun pengguna

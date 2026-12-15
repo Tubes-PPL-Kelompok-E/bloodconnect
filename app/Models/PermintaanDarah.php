@@ -105,6 +105,16 @@ class PermintaanDarah extends Model
         return $this->status === 'menunggu';
     }
 
+    public function isDisetujui(): bool
+    {
+        return $this->status === 'disetujui';
+    }
+
+    public function isAlokasiSebagian(): bool
+    {
+        return $this->status === 'disetujui' && $this->jumlah_dialokasikan < $this->jumlah_diminta;
+    }
+
     public function instansi(): BelongsTo
     {
         return $this->belongsTo(Instansi::class, 'instansi_id');

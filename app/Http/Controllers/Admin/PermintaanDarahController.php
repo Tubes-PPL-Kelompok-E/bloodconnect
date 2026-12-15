@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AlokasiPermintaan;
 use App\Models\PermintaanDarah;
 use App\Services\PermintaanDarahService;
 use Illuminate\Http\Request;
@@ -51,7 +52,7 @@ class PermintaanDarahController extends Controller
     public function show(PermintaanDarah $permintaan)
     {
         $permintaan->load(['instansi', 'pemohon', 'pemroses', 'alokasi.kantong', 'alokasi.petugas']);
-        $kandidatFefo = $permintaan->isMenunggu()
+        $kandidatFefo = ($permintaan->isMenunggu() || $permintaan->isDisetujui())
             ? $this->layanan->kandidatFefo($permintaan)
             : collect();
 
@@ -82,9 +83,52 @@ class PermintaanDarahController extends Controller
             $data['catatan_pmi'] ?? null
         );
 
+        $pesan = $hasil->isAlokasiSebagian()
+            ? "Permintaan {$hasil->nomor_permintaan} disetujui dengan alokasi sebagian ({$hasil->jumlah_dialokasikan} dari {$hasil->jumlah_diminta} kantong FEFO)."
+            : "Permintaan {$hasil->nomor_permintaan} disetujui dan {$hasil->jumlah_dialokasikan} kantong berhasil dialokasikan (FEFO).";
+
         return redirect()
             ->route('admin.permintaan.show', $hasil)
-            ->with('success', "Permintaan {$hasil->nomor_permintaan} disetujui dan {$hasil->jumlah_dialokasikan} kantong berhasil dialokasikan (FEFO).");
+            ->with('success', $pesan);
+    }
+
+    public function gantiKantong(Request $request, PermintaanDarah $permintaan)
+    {
+        $data = $request->validate([
+            'alokasi_id'      => ['required', 'integer', 'exists:alokasi_permintaan,id'],
+            'kantong_baru_id' => ['required', 'integer', 'exists:kantong_darah,id'],
+            'catatan'         => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $alokasi = AlokasiPermintaan::findOrFail($data['alokasi_id']);
+        $hasil = $this->layanan->gantiKantong(
+            $permintaan,
+            $alokasi,
+            (int) $data['kantong_baru_id'],
+            $request->user(),
+            $data['catatan'] ?? null
+        );
+
+        return redirect()
+            ->route('admin.permintaan.show', $hasil)
+            ->with('success', "Alokasi kantong pada {$hasil->nomor_permintaan} berhasil diperbarui.");
+    }
+
+    public function lepasAlokasi(Request $request, PermintaanDarah $permintaan)
+    {
+        $data = $request->validate([
+            'alasan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $hasil = $this->layanan->lepasAlokasi(
+            $permintaan,
+            $request->user(),
+            $data['alasan'] ?? null
+        );
+
+        return redirect()
+            ->route('admin.permintaan.show', $hasil)
+            ->with('success', "Alokasi {$hasil->nomor_permintaan} berhasil dilepas dan seluruh kantong dikembalikan ke status Ready.");
     }
 
     public function tolak(Request $request, PermintaanDarah $permintaan)

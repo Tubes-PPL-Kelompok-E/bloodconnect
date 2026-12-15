@@ -20,6 +20,9 @@
             <div class="flex items-center gap-2">
                 <h1 class="text-xl font-bold text-gray-900">{{ $permintaan->nomor_permintaan }}</h1>
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusBadge[$permintaan->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $permintaan->labelStatus() }}</span>
+                @if ($permintaan->isAlokasiSebagian())
+                    <span class="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Alokasi Sebagian ({{ $permintaan->jumlah_dialokasikan }}/{{ $permintaan->jumlah_diminta }})</span>
+                @endif
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $urgensiBadge[$permintaan->urgensi] ?? 'bg-gray-100 text-gray-700' }}">{{ $permintaan->labelUrgensi() }}</span>
             </div>
             <p class="mt-1 text-xs text-gray-500">Diajukan oleh {{ $permintaan->pemohon?->name ?? '-' }} pada {{ $permintaan->created_at->format('d-m-Y H:i') }}</p>

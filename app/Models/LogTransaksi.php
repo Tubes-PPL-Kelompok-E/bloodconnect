@@ -48,10 +48,12 @@ class LogTransaksi extends Model
         'lokasi_diubah'        => 'Lokasi penyimpanan diubah',
         'log_diekspor'         => 'Log audit diekspor',
         'catatan_tinjauan'     => 'Catatan tinjauan ditambahkan',
-        'permintaan_dibuat'    => 'Permintaan darah diajukan',
-        'permintaan_disetujui' => 'Permintaan darah disetujui & dialokasikan',
-        'permintaan_ditolak'   => 'Permintaan darah ditolak',
-        'permintaan_dibatalkan'=> 'Permintaan darah dibatalkan',
+        'permintaan_dibuat'          => 'Permintaan darah diajukan',
+        'permintaan_disetujui'       => 'Permintaan darah disetujui & dialokasikan',
+        'permintaan_alokasi_diubah'  => 'Alokasi kantong permintaan diubah',
+        'permintaan_alokasi_dilepas' => 'Alokasi kantong permintaan dilepas',
+        'permintaan_ditolak'         => 'Permintaan darah ditolak',
+        'permintaan_dibatalkan'      => 'Permintaan darah dibatalkan',
     ];
 
     protected static function booted(): void

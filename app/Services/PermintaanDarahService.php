@@ -83,8 +83,9 @@ class PermintaanDarahService
     }
 
     /**
-     * Setujui permintaan dan alokasikan kantong darah sesuai aturan FEFO (otomatis atau pilihan terurut FEFO).
-     * Mengunci baris permintaan dan kantong dalam transaksi DB agar tidak terjadi alokasi ganda.
+     * Setujui permintaan dan alokasikan kantong darah sesuai aturan FEFO (otomatis atau pilihan manual).
+     * Mendukung alokasi penuh maupun alokasi sebagian bila stok Ready tersedia lebih sedikit dari jumlah diminta.
+     * Mengunci baris permintaan dan kantong dalam satu transaksi DB agar tidak terjadi alokasi ganda.
      */
     public function setujuiDanAlokasikan(
         PermintaanDarah $permintaan,
@@ -106,9 +107,9 @@ class PermintaanDarahService
 
             if ($dipilihManual) {
                 $ids = array_values(array_unique(array_map('intval', $kantongIds)));
-                if (count($ids) !== $butuh) {
+                if (count($ids) < 1 || count($ids) > $butuh) {
                     throw ValidationException::withMessages([
-                        'kantong_ids' => "Jumlah kantong yang dipilih (" . count($ids) . ") harus sama dengan jumlah diminta ({$butuh} kantong).",
+                        'kantong_ids' => "Jumlah kantong yang dipilih (" . count($ids) . ") harus antara 1 sampai {$butuh} kantong.",
                     ]);
                 }
 
@@ -122,9 +123,9 @@ class PermintaanDarahService
                     ->lockForUpdate()
                     ->get();
 
-                if ($kandidat->count() !== $butuh) {
+                if ($kandidat->count() !== count($ids)) {
                     throw ValidationException::withMessages([
-                        'kantong_ids' => 'Sebagian kantong yang dipilih tidak lagi berstatus Ready atau tidak sesuai golongan/komponen.',
+                        'kantong_ids' => 'Sebagian kantong yang dipilih tidak lagi berstatus Ready, sudah teralokasi, atau tidak sesuai golongan/komponen.',
                     ]);
                 }
             } else {
@@ -138,18 +139,27 @@ class PermintaanDarahService
                     ->lockForUpdate()
                     ->get();
 
-                if ($kandidat->count() < $butuh) {
+                if ($kandidat->isEmpty()) {
                     throw ValidationException::withMessages([
-                        'stok' => "Stok Ready tidak mencukupi untuk alokasi penuh ({$kandidat->count()} dari {$butuh} kantong tersedia).",
+                        'stok' => "Stok Ready tidak tersedia (0 dari {$butuh} kantong). Silakan tolak permintaan ini.",
                     ]);
                 }
             }
 
             $waktu = now();
             foreach ($kandidat as $kantong) {
+                if (AlokasiPermintaan::where('kantong_id', $kantong->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'stok' => "Kantong {$kantong->kode_batch} sudah teralokasi ke permintaan lain.",
+                    ]);
+                }
+
+                $lokasiAsal = $kantong->lokasi_simpan;
+
                 AlokasiPermintaan::create([
                     'permintaan_id'     => $req->id,
                     'kantong_id'        => $kantong->id,
+                    'lokasi_asal'       => $lokasiAsal,
                     'dialokasikan_oleh' => $adminPmi->id,
                     'dialokasikan_pada' => $waktu,
                     'catatan'           => $catatanPmi,
@@ -162,20 +172,24 @@ class PermintaanDarahService
             }
 
             $lama = $req->untukLog();
+            $jumlahDialokasikan = $kandidat->count();
+            $sebagian = $jumlahDialokasikan < $butuh;
+
             $req->update([
                 'status'              => 'disetujui',
-                'jumlah_dialokasikan' => $kandidat->count(),
+                'jumlah_dialokasikan' => $jumlahDialokasikan,
                 'catatan_pmi'         => $catatanPmi,
                 'diproses_oleh'       => $adminPmi->id,
                 'diproses_pada'       => $waktu,
             ]);
 
             $kodeDialokasikan = $kandidat->pluck('kode_batch')->implode(', ');
+            $infoSebagian = $sebagian ? " [alokasi sebagian {$jumlahDialokasikan}/{$butuh}]" : '';
             LogTransaksi::catat(
                 'permintaan_disetujui',
                 'permintaan',
                 $req->id,
-                "Permintaan {$req->nomor_permintaan} disetujui ({$kandidat->count()} kantong FEFO: {$kodeDialokasikan}).",
+                "Permintaan {$req->nomor_permintaan} disetujui{$infoSebagian} ({$jumlahDialokasikan} kantong FEFO: {$kodeDialokasikan}).",
                 ['lama' => $lama, 'baru' => $req->untukLog() + ['kantong' => $kandidat->pluck('kode_batch')->all()], 'user' => $adminPmi]
             );
 
@@ -183,11 +197,187 @@ class PermintaanDarahService
         });
 
         if ($hasil->pemohon) {
+            $judul = $hasil->isAlokasiSebagian()
+                ? "Permintaan Disetujui Sebagian ({$hasil->jumlah_dialokasikan}/{$hasil->jumlah_diminta}): {$hasil->nomor_permintaan}"
+                : "Permintaan Disetujui: {$hasil->nomor_permintaan}";
+            $pesan = $hasil->isAlokasiSebagian()
+                ? "{$hasil->jumlah_dialokasikan} dari {$hasil->jumlah_diminta} kantong {$hasil->golonganLengkap()} " . strtoupper($hasil->komponen) . " berhasil dialokasikan oleh UTD PMI (alokasi sebagian)."
+                : "{$hasil->jumlah_dialokasikan} kantong {$hasil->golonganLengkap()} " . strtoupper($hasil->komponen) . " telah dialokasikan oleh UTD PMI.";
+
             $this->notifikasi->kirim(
                 $hasil->pemohon,
                 'permintaan_disetujui',
-                "Permintaan Disetujui: {$hasil->nomor_permintaan}",
-                "{$hasil->jumlah_dialokasikan} kantong {$hasil->golonganLengkap()} " . strtoupper($hasil->komponen) . " telah dialokasikan oleh UTD PMI.",
+                $judul,
+                $pesan,
+                route('petugas.permintaan.show', $hasil)
+            );
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Ubah alokasi: ganti satu kantong teralokasi dengan kantong Ready lain yang sesuai kriteria.
+     * Kantong lama dikembalikan ke status Ready, kantong pengganti menjadi Reserved.
+     */
+    public function gantiKantong(
+        PermintaanDarah $permintaan,
+        AlokasiPermintaan $alokasi,
+        int $kantongBaruId,
+        User $adminPmi,
+        ?string $catatan = null
+    ): PermintaanDarah {
+        [$hasil, $kodeLama, $kodeBaru] = DB::transaction(function () use ($permintaan, $alokasi, $kantongBaruId, $adminPmi, $catatan) {
+            $req = PermintaanDarah::whereKey($permintaan->id)->lockForUpdate()->firstOrFail();
+
+            if ($req->status !== 'disetujui') {
+                throw ValidationException::withMessages([
+                    'permintaan' => 'Perubahan alokasi hanya dapat dilakukan pada permintaan yang berstatus Disetujui.',
+                ]);
+            }
+
+            $itemAlokasi = AlokasiPermintaan::whereKey($alokasi->id)->lockForUpdate()->firstOrFail();
+            if ($itemAlokasi->permintaan_id !== $req->id) {
+                throw ValidationException::withMessages([
+                    'alokasi' => 'Data alokasi tidak sesuai dengan permintaan ini.',
+                ]);
+            }
+
+            if ((int) $itemAlokasi->kantong_id === $kantongBaruId) {
+                throw ValidationException::withMessages([
+                    'kantong_baru_id' => 'Kantong pengganti harus berbeda dengan kantong yang sedang dialokasikan.',
+                ]);
+            }
+
+            $kantongLama = KantongDarah::whereKey($itemAlokasi->kantong_id)->lockForUpdate()->firstOrFail();
+            $kantongBaru = KantongDarah::siapPakai()
+                ->whereKey($kantongBaruId)
+                ->where('golongan', $req->golongan)
+                ->where('rhesus', $req->rhesus)
+                ->where('komponen', $req->komponen)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $kantongBaru || AlokasiPermintaan::where('kantong_id', $kantongBaru->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'kantong_baru_id' => 'Kantong pengganti tidak tersedia, sudah teralokasi, atau tidak sesuai golongan/komponen.',
+                ]);
+            }
+
+            $lokasiAsalBaru = $kantongBaru->lokasi_simpan;
+
+            // Kembalikan kantong lama ke Ready
+            $kantongLama->update([
+                'status'        => 'ready',
+                'lokasi_simpan' => $itemAlokasi->lokasi_asal ?: 'Cold Room 1',
+            ]);
+
+            // Kunci kantong baru sebagai Reserved
+            $kantongBaru->update([
+                'status'        => 'reserved',
+                'lokasi_simpan' => 'Reserved - ' . $req->nomor_permintaan,
+            ]);
+
+            $itemAlokasi->update([
+                'kantong_id'        => $kantongBaru->id,
+                'lokasi_asal'       => $lokasiAsalBaru,
+                'dialokasikan_oleh' => $adminPmi->id,
+                'dialokasikan_pada' => now(),
+                'catatan'           => $catatan !== null && trim($catatan) !== '' ? trim($catatan) : $itemAlokasi->catatan,
+            ]);
+
+            LogTransaksi::catat(
+                'permintaan_alokasi_diubah',
+                'permintaan',
+                $req->id,
+                "Alokasi {$req->nomor_permintaan} diubah: kantong {$kantongLama->kode_batch} diganti menjadi {$kantongBaru->kode_batch}.",
+                [
+                    'lama' => ['kantong' => $kantongLama->kode_batch],
+                    'baru' => ['kantong' => $kantongBaru->kode_batch, 'catatan' => $catatan],
+                    'user' => $adminPmi,
+                ]
+            );
+
+            return [$req->fresh(['alokasi.kantong', 'pemohon']), $kantongLama->kode_batch, $kantongBaru->kode_batch];
+        });
+
+        if ($hasil->pemohon) {
+            $this->notifikasi->kirim(
+                $hasil->pemohon,
+                'permintaan_alokasi_diubah',
+                "Perubahan Alokasi Kantong: {$hasil->nomor_permintaan}",
+                "Kantong {$kodeLama} pada permintaan {$hasil->nomor_permintaan} telah diganti menjadi {$kodeBaru} oleh UTD PMI.",
+                route('petugas.permintaan.show', $hasil)
+            );
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Lepas seluruh alokasi kantong pada permintaan yang sudah disetujui:
+     * semua kantong kembali ke status Ready, detail alokasi dihapus, dan permintaan kembali Menunggu Verifikasi.
+     */
+    public function lepasAlokasi(
+        PermintaanDarah $permintaan,
+        User $adminPmi,
+        ?string $alasan = null
+    ): PermintaanDarah {
+        [$hasil, $kodeDilepas] = DB::transaction(function () use ($permintaan, $adminPmi, $alasan) {
+            $req = PermintaanDarah::whereKey($permintaan->id)->lockForUpdate()->firstOrFail();
+
+            if ($req->status !== 'disetujui') {
+                throw ValidationException::withMessages([
+                    'permintaan' => 'Pelepasan alokasi hanya dapat dilakukan pada permintaan yang berstatus Disetujui.',
+                ]);
+            }
+
+            $daftarAlokasi = AlokasiPermintaan::where('permintaan_id', $req->id)->lockForUpdate()->get();
+            $kodeList = [];
+
+            foreach ($daftarAlokasi as $item) {
+                $kantong = KantongDarah::whereKey($item->kantong_id)->lockForUpdate()->first();
+                if ($kantong) {
+                    $kodeList[] = $kantong->kode_batch;
+                    $kantong->update([
+                        'status'        => 'ready',
+                        'lokasi_simpan' => $item->lokasi_asal ?: 'Cold Room 1',
+                    ]);
+                }
+                $item->delete();
+            }
+
+            $lama = $req->untukLog();
+            $catatanBaru = $alasan !== null && trim($alasan) !== ''
+                ? 'Alokasi dilepas: ' . trim($alasan)
+                : $req->catatan_pmi;
+
+            $req->update([
+                'status'              => 'menunggu',
+                'jumlah_dialokasikan' => 0,
+                'catatan_pmi'         => $catatanBaru,
+                'diproses_oleh'       => null,
+                'diproses_pada'       => null,
+            ]);
+
+            $ringkasKode = implode(', ', $kodeList);
+            LogTransaksi::catat(
+                'permintaan_alokasi_dilepas',
+                'permintaan',
+                $req->id,
+                "Alokasi {$req->nomor_permintaan} dilepas ({$ringkasKode}); kantong dikembalikan ke status Ready.",
+                ['lama' => $lama + ['kantong' => $kodeList], 'baru' => $req->untukLog(), 'user' => $adminPmi]
+            );
+
+            return [$req->fresh(['pemohon']), $ringkasKode];
+        });
+
+        if ($hasil->pemohon) {
+            $this->notifikasi->kirim(
+                $hasil->pemohon,
+                'permintaan_alokasi_dilepas',
+                "Alokasi Permintaan Dilepas: {$hasil->nomor_permintaan}",
+                "Alokasi kantong ({$kodeDilepas}) pada permintaan {$hasil->nomor_permintaan} telah dilepas oleh UTD PMI dan status kembali menunggu verifikasi.",
                 route('petugas.permintaan.show', $hasil)
             );
         }
