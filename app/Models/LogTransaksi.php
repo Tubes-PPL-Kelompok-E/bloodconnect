@@ -48,6 +48,7 @@ class LogTransaksi extends Model
         'lokasi_diubah'        => 'Lokasi penyimpanan diubah',
         'log_diekspor'         => 'Log audit diekspor',
         'catatan_tinjauan'     => 'Catatan tinjauan ditambahkan',
+        'backup_dibuat'        => 'Backup basis data dibuat',
     ];
 
     protected static function booted(): void

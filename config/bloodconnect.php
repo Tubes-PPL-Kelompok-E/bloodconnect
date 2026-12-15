@@ -51,6 +51,14 @@ return [
         'umur_min' => 17, 'umur_maks' => 65,
     ],
 
+    // Pengaturan backup basis data (PBI-23).
+    // pg_bin / mysql_bin: folder biner bila pg_dump/mysqldump belum ada di PATH.
+    'backup' => [
+        'simpan'    => (int) env('BACKUP_SIMPAN', 14),
+        'pg_bin'    => env('PG_BIN_PATH'),
+        'mysql_bin' => env('MYSQL_BIN_PATH'),
+    ],
+
     // Interval polling otomatis dashboard (detik).
     'polling_detik' => 30,
 ];

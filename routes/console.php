@@ -18,3 +18,6 @@ Schedule::command('kantong:tandai-kedaluwarsa')
     ->dailyAt('00:05')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
+
+// Backup basis data harian (PBI-23)
+Schedule::command('bloodconnect:backup')->dailyAt('01:00')->withoutOverlapping();
