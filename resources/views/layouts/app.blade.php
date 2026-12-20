@@ -33,6 +33,7 @@
         $user->hasRole('petugas_rs') => [
             ['Dashboard', route('petugas.dashboard'), request()->routeIs('petugas.dashboard')],
             ['Permintaan Darah', route('rs.permintaan'), request()->routeIs('rs.permintaan*')],
+            ['Riwayat Penerimaan', route('rs.penerimaan'), request()->routeIs('rs.penerimaan*')],
         ],
         default => [
             ['Dashboard', route('pendonor.dashboard'), request()->routeIs('pendonor.dashboard')],

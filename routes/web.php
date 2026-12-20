@@ -71,7 +71,10 @@ Route::middleware(['auth', 'role:petugas_rs'])->prefix('rs')->group(function () 
     Route::get('permintaan/{permintaan}/ubah', [RsPermintaanController::class, 'edit'])->name('rs.permintaan.edit');
     Route::put('permintaan/{permintaan}', [RsPermintaanController::class, 'update'])->name('rs.permintaan.update');
     Route::post('permintaan/{permintaan}/konfirmasi', [RsPermintaanController::class, 'konfirmasi'])->name('rs.permintaan.konfirmasi');
+    Route::patch('permintaan/{permintaan}/catatan', [RsPermintaanController::class, 'ubahCatatan'])->name('rs.permintaan.catatan');
     Route::patch('permintaan/{permintaan}/batalkan', [RsPermintaanController::class, 'batalkan'])->name('rs.permintaan.batalkan');
+    Route::get('penerimaan', [RsPermintaanController::class, 'riwayatPenerimaan'])->name('rs.penerimaan');
+    Route::post('permintaan/{permintaan}/batalkan-konfirmasi', [RsPermintaanController::class, 'batalkanKonfirmasi'])->name('rs.permintaan.batalkan-konfirmasi');
 });
 
 // Pendonor
