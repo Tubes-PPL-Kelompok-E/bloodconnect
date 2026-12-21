@@ -26,11 +26,14 @@
         $user->hasRole('admin_pmi') => [
             ['Dashboard', route('admin.dashboard'), request()->routeIs('admin.dashboard', 'admin.batas-minimum*', 'admin.aturan-peringatan*')],
             ['Stok Darah', route('admin.stok'), request()->routeIs('admin.stok', 'admin.kantong.*', 'admin.uji-saring*', 'admin.lokasi*')],
+            ['Permintaan RS', route('admin.permintaan'), request()->routeIs('admin.permintaan*')],
             ['Pendonor', route('admin.pendonor'), request()->routeIs('admin.pendonor*')],
             ['Kegiatan Donor', route('admin.kegiatan'), request()->routeIs('admin.kegiatan*')],
         ],
         $user->hasRole('petugas_rs') => [
             ['Dashboard', route('petugas.dashboard'), request()->routeIs('petugas.dashboard')],
+            ['Permintaan Darah', route('rs.permintaan'), request()->routeIs('rs.permintaan*')],
+            ['Riwayat Penerimaan', route('rs.penerimaan'), request()->routeIs('rs.penerimaan*')],
         ],
         default => [
             ['Dashboard', route('pendonor.dashboard'), request()->routeIs('pendonor.dashboard')],
