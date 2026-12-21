@@ -84,6 +84,9 @@ Route::middleware(['auth', 'role:pendonor'])->prefix('pendonor')->group(function
     Route::get('kegiatan', [PendonorKegiatanController::class, 'index'])->name('pendonor.kegiatan');
     Route::post('kegiatan/{kegiatan}/daftar', [PendonorKegiatanController::class, 'daftar'])->name('pendonor.kegiatan.daftar');
     Route::delete('kegiatan/{kegiatan}/daftar', [PendonorKegiatanController::class, 'batal'])->name('pendonor.kegiatan.batal');
+    Route::get('panggilan', [PendonorPanggilanController::class, 'index'])->name('pendonor.panggilan');
+    Route::get('panggilan/{panggilan}', [PendonorPanggilanController::class, 'show'])->name('pendonor.panggilan.show');
+    Route::post('panggilan/{panggilan}/respons', [PendonorPanggilanController::class, 'respons'])->name('pendonor.panggilan.respons');
     Route::get('profil', [PendonorProfilController::class, 'show'])->name('pendonor.profil');
     Route::put('profil', [PendonorProfilController::class, 'update'])->name('pendonor.profil.update');
 });
@@ -130,6 +133,12 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::put('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'update'])->name('admin.pemusnahan.update');
     Route::delete('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'destroy'])->name('admin.pemusnahan.destroy');
 
+    
+    // Panggil pendonor (pencocokan golongan darah)
+    Route::get('panggilan', [PanggilanController::class, 'index'])->name('admin.panggilan');
+    Route::post('panggilan', [PanggilanController::class, 'store'])->name('admin.panggilan.store');
+    Route::delete('panggilan/{panggilan}', [PanggilanController::class, 'tarik'])->name('admin.panggilan.tarik');
+    
     // Lokasi penyimpanan kantong
     Route::get('lokasi-penyimpanan', [LokasiPenyimpananController::class, 'index'])->name('admin.lokasi');
     Route::post('lokasi-penyimpanan', [LokasiPenyimpananController::class, 'store'])->name('admin.lokasi.store');
