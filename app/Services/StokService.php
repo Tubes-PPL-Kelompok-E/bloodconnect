@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\BatasMinimumStok;
+use App\Models\Instansi;
 use App\Models\KantongDarah;
+use App\Models\PermintaanDarah;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,11 +28,8 @@ class StokService
      * Stok siap per golongan + rhesus (8 baris) lengkap dengan batas minimum dan penanda kritis.
      * Tanpa filter komponen: jumlah semua komponen dibandingkan dengan jumlah batas keempat komponen.
      * Dengan filter komponen: hanya komponen itu yang dibandingkan dengan batasnya sendiri.
-     *
-     * $persenAmbang (PBI-16): golongan dianggap kritis bila jumlah < batas minimum x persen / 100.
-     * Nilai 100 berarti "di bawah batas minimum" (perilaku bawaan dashboard).
      */
-    public function perGolongan(?string $komponen = null, int $persenAmbang = 100): array
+    public function perGolongan(?string $komponen = null): array
     {
         $stok = $this->stokSiapPerKombinasi();
         $batas = BatasMinimumStok::peta();
@@ -53,7 +52,7 @@ class StokService
                     'label'    => "$g ($simbol)",
                     'jumlah'   => $jumlah,
                     'minimum'  => $minimum,
-                    'kritis'   => $minimum > 0 && $jumlah * 100 < $minimum * $persenAmbang,
+                    'kritis'   => $minimum > 0 && $jumlah < $minimum,
                 ];
             }
         }
@@ -61,13 +60,10 @@ class StokService
         return $baris;
     }
 
-    /**
-     * Kantong Ready dengan sisa masa simpan kurang dari ambang (FEFO Alert), kedaluwarsa terdekat dulu.
-     * $ambang (hari) dari aturan peringatan PBI-16; tanpa argumen memakai ambang bawaan config.
-     */
-    public function queryAlertKedaluwarsa(?int $ambang = null)
+    /** Kantong Ready dengan sisa masa simpan kurang dari ambang (FEFO Alert), kedaluwarsa terdekat dulu. */
+    public function queryAlertKedaluwarsa()
     {
-        $ambang ??= (int) config('bloodconnect.ambang_kedaluwarsa_hari');
+        $ambang = config('bloodconnect.ambang_kedaluwarsa_hari');
 
         return KantongDarah::siapPakai()
             ->whereDate('tanggal_kedaluwarsa', '<', today()->addDays($ambang))
@@ -75,8 +71,20 @@ class StokService
             ->orderBy('id');
     }
 
+    /** Jumlah permintaan RS yang masih menunggu; untuk Admin RS hanya milik RS-nya sendiri. */
+    public function permintaanPending(?Instansi $rs = null, bool $batasiKeRs = false): int
+    {
+        $q = PermintaanDarah::menunggu();
+
+        if ($batasiKeRs) {
+            $q->where('instansi_id', $rs?->id ?? 0);
+        }
+
+        return $q->count();
+    }
+
     /** Data dashboard lengkap (halaman & endpoint JSON polling). */
-    public function dashboard(?string $komponen = null): array
+    public function dashboard(?string $komponen = null, ?Instansi $rs = null, bool $batasiKeRs = false): array
     {
         $baris = $this->perGolongan($komponen);
         $alert = $this->queryAlertKedaluwarsa();
@@ -86,6 +94,7 @@ class StokService
             'ringkasan' => [
                 'siap_pakai'         => KantongDarah::siapPakai()->count(),
                 'segera_kedaluwarsa' => (clone $alert)->count(),
+                'permintaan_pending' => $this->permintaanPending($rs, $batasiKeRs),
             ],
             'ambang_hari' => config('bloodconnect.ambang_kedaluwarsa_hari'),
             'komponen'    => in_array($komponen, BatasMinimumStok::KOMPONEN, true) ? $komponen : null,

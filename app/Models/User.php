@@ -41,6 +41,11 @@ class User extends Authenticatable
         return $this->hasOne(Pendonor::class);
     }
 
+    public function notifikasi(): HasMany
+    {
+        return $this->hasMany(Notifikasi::class)->latest('id');
+    }
+
     /**
      * Rumah sakit tempat Admin RS bertugas, dicocokkan lewat nama pada kolom users.instansi
      * dengan data Instansi bertipe rumah_sakit (dibuat di menu Data Instansi).

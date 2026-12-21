@@ -24,20 +24,22 @@
 
     $menus = match (true) {
         $user->hasRole('admin_pmi') => [
-            ['Dashboard', route('admin.dashboard'), request()->routeIs('admin.dashboard', 'admin.batas-minimum*', 'admin.aturan-peringatan*')],
+            ['Dashboard', route('admin.dashboard'), request()->routeIs('admin.dashboard', 'admin.batas-minimum*')],
             ['Stok Darah', route('admin.stok'), request()->routeIs('admin.stok', 'admin.kantong.*', 'admin.uji-saring*', 'admin.lokasi*')],
             ['Permintaan RS', route('admin.permintaan'), request()->routeIs('admin.permintaan*')],
-            ['Pendonor', route('admin.pendonor'), request()->routeIs('admin.pendonor*')],
+            ['Pendonor', route('admin.pendonor'), request()->routeIs('admin.pendonor*', 'admin.panggilan*')],
             ['Kegiatan Donor', route('admin.kegiatan'), request()->routeIs('admin.kegiatan*')],
+            ['Laporan', route('admin.laporan'), request()->routeIs('admin.laporan*')],
+            ['Log Audit', route('admin.log'), request()->routeIs('admin.log*', 'admin.backup*')],
         ],
         $user->hasRole('petugas_rs') => [
             ['Dashboard', route('petugas.dashboard'), request()->routeIs('petugas.dashboard')],
             ['Permintaan Darah', route('rs.permintaan'), request()->routeIs('rs.permintaan*')],
-            ['Riwayat Penerimaan', route('rs.penerimaan'), request()->routeIs('rs.penerimaan*')],
         ],
         default => [
             ['Dashboard', route('pendonor.dashboard'), request()->routeIs('pendonor.dashboard')],
             ['Jadwal Donor', route('pendonor.kegiatan'), request()->routeIs('pendonor.kegiatan*')],
+            ['Panggilan', route('pendonor.panggilan'), request()->routeIs('pendonor.panggilan*')],
             ['Riwayat Donor', route('pendonor.riwayat'), request()->routeIs('pendonor.riwayat')],
             ['Profil', route('pendonor.profil'), request()->routeIs('pendonor.profil*')],
         ],
@@ -70,7 +72,7 @@
             @endforeach
         </nav>
 
-        {{-- Kanan: akun --}}
+        {{-- Kanan: notifikasi + akun --}}
         <div class="flex items-center gap-3">
             <a href="{{ route('notifikasi.index') }}" class="relative p-2 rounded-full hover:bg-white/10" aria-label="Notifikasi{{ $belumDibaca ? ' (' . $belumDibaca . ' belum dibaca)' : '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
@@ -78,6 +80,7 @@
                     <span class="absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-amber-400 px-1 text-center text-[10px] font-bold leading-[18px] text-red-900">{{ $belumDibaca > 99 ? '99+' : $belumDibaca }}</span>
                 @endif
             </a>
+
             <details class="relative">
                 <summary class="list-none cursor-pointer flex items-center gap-2 rounded-xl bg-red-900/50 border border-white/20 px-3 py-2 text-sm hover:bg-red-900/70">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z"/></svg>
@@ -93,7 +96,6 @@
                         <a href="{{ route('users.index') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Kelola Akun</a>
                         <a href="{{ route('instansi.index') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Data Instansi</a>
                         <a href="{{ route('admin.batas-minimum') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Batas Minimum Stok</a>
-                        <a href="{{ route('admin.aturan-peringatan') }}" class="block px-4 py-3 text-sm hover:bg-gray-50">Aturan Peringatan</a>
                     @endrole
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -109,11 +111,16 @@
     @if (session('warning') && ! request()->routeIs('admin.pendonor.show'))
         <div class="mb-4 rounded bg-amber-50 border border-amber-300 text-amber-800 text-sm p-3">{{ session('warning') }}</div>
     @endif
+    @if (session('saran_panggilan'))
+        <div class="mb-4 rounded bg-blue-50 border border-blue-200 text-blue-800 text-sm p-3">
+            <a class="font-semibold underline" href="{{ route('admin.panggilan', session('saran_panggilan')) }}">Cari pendonor golongan ini untuk dipanggil &rarr;</a>
+        </div>
+    @endif
     @if (session('success'))
-        <div class="mb-4 rounded bg-green-50 border border-green-200 text-green-700 text-sm p-3">{{ session('success') }}</div>
+        <div data-testid="flash-success" class="mb-4 rounded bg-green-50 border border-green-200 text-green-700 text-sm p-3">{{ session('success') }}</div>
     @endif
     @if ($errors->any())
-        <div class="mb-4 rounded bg-red-50 border border-red-200 text-red-700 text-sm p-3">
+        <div data-testid="flash-error" class="mb-4 rounded bg-red-50 border border-red-200 text-red-700 text-sm p-3">
             <ul class="list-disc pl-5">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
         </div>
     @endif

@@ -33,7 +33,7 @@
         </div>
 
         @if ($errors->any())
-            <div class="rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs p-3">
+            <div data-testid="flash-error" class="rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs p-3">
                 <ul class="list-disc pl-4 space-y-0.5">
                     @foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach
                 </ul>

@@ -7,7 +7,10 @@ use App\Models\PemeriksaanDonor;
 use App\Models\Pendonor;
 use App\Models\User;
 
-
+/**
+ * pemeriksaan pra-donor. Hasil Layak hanya bila semua ambang terpenuhi
+ * DAN jeda minimal sejak donasi terakhir sudah lewat. Alasan ketidaklayakan dicatat satu per satu.
+ */
 class PemeriksaanDonorService
 {
     /** @return array{hasil:string,alasan:string[]} */

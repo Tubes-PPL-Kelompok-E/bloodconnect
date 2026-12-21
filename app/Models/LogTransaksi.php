@@ -3,12 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 /**
  * Log transaksi tambah-saja (append-only). Dibuat lewat LogTransaksi::catat().
- * Ubah/hapus ditolak di level model.
+ * Ubah/hapus ditolak di level model, dan di PostgreSQL juga oleh trigger basis data.
  */
 class LogTransaksi extends Model
 {
@@ -28,9 +27,6 @@ class LogTransaksi extends Model
 
     public const AKSI = [
         'kantong_masuk'        => 'Kantong masuk',
-        'aturan_peringatan_dibuat'  => 'Aturan peringatan dibuat',
-        'aturan_peringatan_diubah'  => 'Ambang aturan peringatan diubah',
-        'aturan_peringatan_dihapus' => 'Aturan peringatan dihapus',
         'kantong_diubah'       => 'Data kantong diubah',
         'kantong_dihapus'      => 'Kantong dihapus',
         'donasi_dicatat'       => 'Donasi dicatat',
@@ -38,6 +34,7 @@ class LogTransaksi extends Model
         'donasi_dihapus'       => 'Donasi dihapus',
         'kegiatan_diubah'      => 'Kegiatan donor diubah',
         'pendaftaran_dibatalkan' => 'Pendaftaran kegiatan dibatalkan',
+        'kantong_keluar'       => 'Kantong keluar (dikirim ke RS)',
         'uji_saring'           => 'Uji saring',
         'kantong_kedaluwarsa'  => 'Kantong kedaluwarsa',
         'kantong_dimusnahkan'  => 'Kantong dimusnahkan',
@@ -46,6 +43,18 @@ class LogTransaksi extends Model
         'pendonor_diubah'      => 'Data pendonor diubah',
         'pemeriksaan_donor'    => 'Pemeriksaan pra-donor',
         'lokasi_diubah'        => 'Lokasi penyimpanan diubah',
+        'permintaan_diajukan'  => 'Permintaan diajukan',
+        'permintaan_ditolak'   => 'Permintaan ditolak',
+        'permintaan_dibatalkan' => 'Permintaan dibatalkan RS',
+        'permintaan_diterima'  => 'Penerimaan dikonfirmasi',
+        'permintaan_diubah'    => 'Permintaan diubah',
+        'permintaan_sebagian'  => 'Alokasi sebagian',
+        'penerimaan_bermasalah' => 'Penerimaan dilaporkan bermasalah',
+        'suhu_di_luar_rentang' => 'Suhu cold box di luar rentang',
+        'panggilan_dikirim'    => 'Panggilan pendonor dikirim',
+        'panggilan_direspons'  => 'Panggilan pendonor direspons',
+        'panggilan_ditarik'    => 'Panggilan pendonor ditarik',
+        'laporan_diekspor'     => 'Laporan diekspor',
         'log_diekspor'         => 'Log audit diekspor',
         'catatan_tinjauan'     => 'Catatan tinjauan ditambahkan',
         'backup_dibuat'        => 'Backup basis data dibuat',
@@ -80,15 +89,15 @@ class LogTransaksi extends Model
         ]);
     }
 
-    public function catatanTinjauan(): HasMany
+    public function catatanTinjauan(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(CatatanTinjauan::class, 'log_id')->orderBy('id');
     }
 
     public const ENTITAS = [
-        'kantong' => 'Kantong darah', 'kegiatan' => 'Kegiatan donor', 'pendonor' => 'Pendonor',
+        'kantong' => 'Kantong darah', 'permintaan' => 'Permintaan', 'panggilan' => 'Panggilan',
+        'kegiatan' => 'Kegiatan donor', 'pendonor' => 'Pendonor', 'laporan' => 'Laporan',
         'lokasi' => 'Lokasi penyimpanan', 'batas_minimum' => 'Batas minimum', 'sistem' => 'Sistem', 'log' => 'Log audit',
-        'aturan_peringatan' => 'Aturan peringatan',
     ];
 
     public function labelAksi(): string

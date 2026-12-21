@@ -39,6 +39,9 @@ return [
     // Jeda minimal antar donasi (hari) untuk menentukan kelayakan pendonor.
     'interval_donor_hari' => (int) env('INTERVAL_DONOR_HARI', 60),
 
+    // Rentang suhu cold box yang aman (derajat Celsius).
+    'suhu_aman' => ['min' => 1.0, 'maks' => 10.0],
+
     // Ambang pemeriksaan pra-donor. Nilai bawaan mengikuti praktik umum donor darah
     // dan DAPAT DISESUAIKAN dengan SOP UTD setempat; proposal hanya menyebut hemoglobin dan tekanan darah.
     'pemeriksaan' => [
@@ -51,12 +54,14 @@ return [
         'umur_min' => 17, 'umur_maks' => 65,
     ],
 
-    // Pengaturan backup basis data (PBI-23).
-    // pg_bin / mysql_bin: folder biner bila pg_dump/mysqldump belum ada di PATH.
+    // Jumlah baris maksimum sekali ekspor log audit.
+    'batas_ekspor_log' => (int) env('BATAS_EKSPOR_LOG', 5000),
+
+    // Backup PostgreSQL. pg_bin: folder berisi pg_dump/pg_restore bila belum ada di PATH
+    // (contoh Windows: C:\\Program Files\\PostgreSQL\\16\\bin).
     'backup' => [
-        'simpan'    => (int) env('BACKUP_SIMPAN', 14),
-        'pg_bin'    => env('PG_BIN_PATH'),
-        'mysql_bin' => env('MYSQL_BIN_PATH'),
+        'simpan' => (int) env('BACKUP_SIMPAN', 14),
+        'pg_bin' => env('PG_BIN_PATH'),
     ],
 
     // Interval polling otomatis dashboard (detik).
