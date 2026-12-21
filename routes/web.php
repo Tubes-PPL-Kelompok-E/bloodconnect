@@ -1,29 +1,31 @@
 <?php
 
-use App\Http\Controllers\Admin\AturanPeringatanController;
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\BatasMinimumController;
-use App\Http\Controllers\Admin\KegiatanDonorController;
-use App\Http\Controllers\Admin\LokasiPenyimpananController;
-use App\Http\Controllers\Pendonor\ProfilController as PendonorProfilController;
-use App\Http\Controllers\Admin\PendonorController;
 use App\Http\Controllers\Admin\InstansiController;
 use App\Http\Controllers\Admin\KantongDarahController;
+use App\Http\Controllers\Admin\KegiatanDonorController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\LogTransaksiController;
+use App\Http\Controllers\Admin\LokasiPenyimpananController;
+use App\Http\Controllers\Admin\PanggilanController;
+use App\Http\Controllers\Admin\PendonorController;
+use App\Http\Controllers\Admin\PermintaanController;
 use App\Http\Controllers\Admin\UjiSaringController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\Pendonor\DashboardController as PendonorDashboardController;
 use App\Http\Controllers\Pendonor\KegiatanController as PendonorKegiatanController;
+use App\Http\Controllers\Pendonor\PanggilanController as PendonorPanggilanController;
+use App\Http\Controllers\Pendonor\ProfilController as PendonorProfilController;
+use App\Http\Controllers\Rs\PermintaanController as RsPermintaanController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\PemusnahanController;
-use App\Http\Controllers\Admin\PanggilanController;
-use App\Http\Controllers\NotifikasiController;
-use App\Http\Controllers\Rs\PermintaanController as RsPermintaanController;
-use App\Http\Controllers\Admin\PermintaanController;
 
 Route::get('/', fn () => Auth::check()
     ? redirect()->route(Auth::user()->homeRoute())
@@ -37,7 +39,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
 
-    // Lupa kata sandi 
+    // Lupa kata sandi (nama route 'password.reset' wajib untuk email bawaan Laravel)
     Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->name('password.request');
     Route::post('/forgot-password', [ForgotPasswordController::class, 'send'])->middleware('throttle:5,1')->name('password.email');
     Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])->name('password.reset');
@@ -47,22 +49,23 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware('auth')->group(function () {
-    // Data dashboard 
-    Route::get('/dashboard/data', [DashboardController::class, 'data'])
-        ->middleware('role:admin_pmi|petugas_rs')->name('dashboard.data');
     // Notifikasi dalam aplikasi (semua pengguna yang login)
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::delete('/notifikasi/dibaca', [NotifikasiController::class, 'hapusDibaca'])->name('notifikasi.hapus-dibaca');
     Route::delete('/notifikasi/{notifikasi}', [NotifikasiController::class, 'hapus'])->name('notifikasi.hapus');
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::get('/notifikasi/{notifikasi}/baca', [NotifikasiController::class, 'baca'])->name('notifikasi.baca');
+
+    // Data dashboard untuk polling 30 detik (Petugas Bank Darah dan Admin RS)
+    Route::get('/dashboard/data', [DashboardController::class, 'data'])
+        ->middleware('role:admin_pmi|petugas_rs')->name('dashboard.data');
 });
 
-// Admin RS
+// Portal Admin RS
 Route::get('/petugas/dashboard', [DashboardController::class, 'rs'])
     ->middleware(['auth', 'role:petugas_rs'])->name('petugas.dashboard');
 
-    // Permintaan darah dari sisi Admin RS
+// Permintaan darah dari sisi Admin RS
 Route::middleware(['auth', 'role:petugas_rs'])->prefix('rs')->group(function () {
     Route::get('permintaan', [RsPermintaanController::class, 'index'])->name('rs.permintaan');
     Route::get('permintaan/buat', [RsPermintaanController::class, 'create'])->name('rs.permintaan.create');
@@ -71,13 +74,10 @@ Route::middleware(['auth', 'role:petugas_rs'])->prefix('rs')->group(function () 
     Route::get('permintaan/{permintaan}/ubah', [RsPermintaanController::class, 'edit'])->name('rs.permintaan.edit');
     Route::put('permintaan/{permintaan}', [RsPermintaanController::class, 'update'])->name('rs.permintaan.update');
     Route::post('permintaan/{permintaan}/konfirmasi', [RsPermintaanController::class, 'konfirmasi'])->name('rs.permintaan.konfirmasi');
-    Route::patch('permintaan/{permintaan}/catatan', [RsPermintaanController::class, 'ubahCatatan'])->name('rs.permintaan.catatan');
     Route::patch('permintaan/{permintaan}/batalkan', [RsPermintaanController::class, 'batalkan'])->name('rs.permintaan.batalkan');
-    Route::get('penerimaan', [RsPermintaanController::class, 'riwayatPenerimaan'])->name('rs.penerimaan');
-    Route::post('permintaan/{permintaan}/batalkan-konfirmasi', [RsPermintaanController::class, 'batalkanKonfirmasi'])->name('rs.permintaan.batalkan-konfirmasi');
 });
 
-// Pendonor
+// Portal Pendonor
 Route::middleware(['auth', 'role:pendonor'])->prefix('pendonor')->group(function () {
     Route::get('dashboard', [PendonorDashboardController::class, 'index'])->name('pendonor.dashboard');
     Route::get('riwayat', [PendonorDashboardController::class, 'riwayat'])->name('pendonor.riwayat');
@@ -91,25 +91,13 @@ Route::middleware(['auth', 'role:pendonor'])->prefix('pendonor')->group(function
     Route::put('profil', [PendonorProfilController::class, 'update'])->name('pendonor.profil.update');
 });
 
-// Admin PMI (Petugas Bank Darah)
+// Portal Admin PMI (Petugas Bank Darah)
 Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'admin'])->name('admin.dashboard');
     Route::get('batas-minimum', [BatasMinimumController::class, 'index'])->name('admin.batas-minimum');
     Route::put('batas-minimum', [BatasMinimumController::class, 'update'])->name('admin.batas-minimum.update');
     Route::delete('batas-minimum', [BatasMinimumController::class, 'reset'])->name('admin.batas-minimum.reset');
-
-    // Aturan peringatan otomatis (stok kritis dan kantong hampir kedaluwarsa) + riwayat peringatan
-    Route::get('aturan-peringatan', [AturanPeringatanController::class, 'index'])->name('admin.aturan-peringatan');
-    Route::post('aturan-peringatan', [AturanPeringatanController::class, 'store'])->name('admin.aturan-peringatan.store');
-    Route::put('aturan-peringatan/{aturan}', [AturanPeringatanController::class, 'update'])->name('admin.aturan-peringatan.update');
-    Route::delete('aturan-peringatan/{aturan}', [AturanPeringatanController::class, 'destroy'])->name('admin.aturan-peringatan.destroy');
     Route::get('stok-darah', [KantongDarahController::class, 'index'])->name('admin.stok');
-    // Permintaan darah rumah sakit (PBI-14)
-    Route::get('permintaan-rs', [PermintaanController::class, 'index'])->name('admin.permintaan');
-    Route::get('permintaan-rs/create', [PermintaanController::class, 'create'])->name('admin.permintaan.create');
-    Route::post('permintaan-rs', [PermintaanController::class, 'store'])->name('admin.permintaan.store');
-
-   
     Route::get('kantong-darah/create', [KantongDarahController::class, 'create'])->name('admin.kantong.create');
     Route::get('kantong-darah/cek-batch', [KantongDarahController::class, 'cekBatch'])->name('admin.kantong.cek');
     Route::post('kantong-darah', [KantongDarahController::class, 'store'])->name('admin.kantong.store');
@@ -121,30 +109,36 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::get('uji-saring', [UjiSaringController::class, 'index'])->name('admin.uji-saring');
     Route::post('uji-saring/{kantong}', [UjiSaringController::class, 'store'])->name('admin.uji-saring.store');
     Route::get('uji-saring/{kantong}/berkas', [UjiSaringController::class, 'berkas'])->name('admin.uji-saring.berkas');
-    
- // Laporan bulanan pasokan + ekspor
+
+    // Permintaan darah rumah sakit: validasi, alokasi FEFO, dan pengiriman
+    Route::get('permintaan-rs', [PermintaanController::class, 'index'])->name('admin.permintaan');
+    Route::get('permintaan-rs/create', [PermintaanController::class, 'create'])->name('admin.permintaan.create');
+    Route::post('permintaan-rs', [PermintaanController::class, 'store'])->name('admin.permintaan.store');
+    Route::post('permintaan-rs/{permintaan}/validasi', [PermintaanController::class, 'validasi'])->name('admin.permintaan.validasi');
+    Route::post('permintaan-rs/{permintaan}/tolak', [PermintaanController::class, 'tolak'])->name('admin.permintaan.tolak');
+    Route::patch('permintaan-rs/{permintaan}/lacak', [PermintaanController::class, 'lacak'])->name('admin.permintaan.lacak');
+    Route::post('permintaan-rs/{permintaan}/selesai', [PermintaanController::class, 'selesai'])->name('admin.permintaan.selesai');
+
+    // Laporan bulanan pasokan + ekspor
     Route::get('laporan', [LaporanController::class, 'index'])->name('admin.laporan');
     Route::get('laporan/ekspor/{format}', [LaporanController::class, 'export'])->name('admin.laporan.ekspor');
 
+    // Backup basis data
+    Route::get('backup', [BackupController::class, 'index'])->name('admin.backup');
+    Route::post('backup', [BackupController::class, 'store'])->name('admin.backup.store');
+    Route::get('backup/{nama}', [BackupController::class, 'unduh'])->name('admin.backup.unduh');
 
-    // Kantong kedaluwarsa dan pemusnahan
-    Route::get('kedaluwarsa', [PemusnahanController::class, 'kedaluwarsa'])->name('admin.kedaluwarsa');
-    Route::post('kedaluwarsa/periksa', [PemusnahanController::class, 'periksa'])->name('admin.kedaluwarsa.periksa');
+    // Log audit, ekspor, dan catatan tinjauan
+    Route::get('log-audit', [LogTransaksiController::class, 'index'])->name('admin.log');
+    Route::get('log-audit/ekspor/{format}', [LogTransaksiController::class, 'export'])->name('admin.log.ekspor');
+    Route::get('log-audit/{log}', [LogTransaksiController::class, 'show'])->name('admin.log.show');
+    Route::post('log-audit/{log}/catatan', [LogTransaksiController::class, 'catatan'])->name('admin.log.catatan');
 
-    Route::get('pemusnahan', [PemusnahanController::class, 'index'])->name('admin.pemusnahan');
-    Route::get('pemusnahan/buat', [PemusnahanController::class, 'create'])->name('admin.pemusnahan.create');
-    Route::post('pemusnahan', [PemusnahanController::class, 'store'])->name('admin.pemusnahan.store');
-    Route::get('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'show'])->name('admin.pemusnahan.show');
-    Route::get('pemusnahan/{pemusnahan}/ubah', [PemusnahanController::class, 'edit'])->name('admin.pemusnahan.edit');
-    Route::put('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'update'])->name('admin.pemusnahan.update');
-    Route::delete('pemusnahan/{pemusnahan}', [PemusnahanController::class, 'destroy'])->name('admin.pemusnahan.destroy');
-
-    
     // Panggil pendonor (pencocokan golongan darah)
     Route::get('panggilan', [PanggilanController::class, 'index'])->name('admin.panggilan');
     Route::post('panggilan', [PanggilanController::class, 'store'])->name('admin.panggilan.store');
     Route::delete('panggilan/{panggilan}', [PanggilanController::class, 'tarik'])->name('admin.panggilan.tarik');
-    
+
     // Lokasi penyimpanan kantong
     Route::get('lokasi-penyimpanan', [LokasiPenyimpananController::class, 'index'])->name('admin.lokasi');
     Route::post('lokasi-penyimpanan', [LokasiPenyimpananController::class, 'store'])->name('admin.lokasi.store');
@@ -174,12 +168,6 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::put('pendonor/{pendonor}/donasi/{donasi}', [PendonorController::class, 'ubahDonasi'])->name('admin.pendonor.donasi.update');
     Route::delete('pendonor/{pendonor}/donasi/{donasi}', [PendonorController::class, 'hapusDonasi'])->name('admin.pendonor.donasi.destroy');
     Route::post('pendonor/{pendonor}/pemeriksaan', [PendonorController::class, 'periksa'])->name('admin.pendonor.pemeriksaan');
-
-    // Panggil pendonor (pencocokan golongan darah)
-    Route::get('panggilan', [PanggilanController::class, 'index'])->name('admin.panggilan');
-    Route::post('panggilan', [PanggilanController::class, 'store'])->name('admin.panggilan.store');
-    Route::delete('panggilan/{panggilan}', [PanggilanController::class, 'tarik'])->name('admin.panggilan.tarik');
-    Route::put('panggilan/{panggilan}', [PanggilanController::class, 'update'])->name('admin.panggilan.update');
 
     // Instansi (PMI dan rumah sakit), akun pengguna
     Route::resource('instansi', InstansiController::class)->except(['show']);
