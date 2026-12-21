@@ -1,6 +1,6 @@
 {{--
     Bagian dashboard stok yang dipakai Petugas Bank Darah dan Admin RS.
-    Variabel: $data (StokService::dashboard), $bisaKelola (bool: tampilkan tautan ke halaman stok).
+    Variabel: $data (StokService::dashboard), $bisaKelola (bool: tampilkan tautan panggil pendonor dan stok).
     Server menampilkan keadaan awal; JavaScript memperbarui isi yang sama tiap 30 detik.
 --}}
 @php
@@ -8,11 +8,12 @@
     $kartu = [
         ['id' => 'k-siap', 'label' => 'TOTAL KANTONG READY', 'nilai' => $r['siap_pakai'], 'badge' => 'Tersedia', 'tone' => 'border-blue-500 bg-blue-50 text-blue-700', 'bg' => 'bg-blue-100'],
         ['id' => 'k-exp', 'label' => 'EXPIRED < ' . $data['ambang_hari'] . ' HARI (FEFO ALERT)', 'nilai' => $r['segera_kedaluwarsa'], 'badge' => 'Prioritas Keluar', 'tone' => 'border-red-500 bg-red-50 text-red-600', 'bg' => 'bg-red-100'],
+        ['id' => 'k-pending', 'label' => 'PERMINTAAN RS PENDING', 'nilai' => $r['permintaan_pending'], 'badge' => 'Perlu Verifikasi', 'tone' => 'border-amber-500 bg-amber-50 text-amber-700', 'bg' => 'bg-amber-100'],
     ];
     $komponenLabel = ['prc' => 'PRC', 'wb' => 'WB', 'tc' => 'TC', 'ffp' => 'FFP'];
 @endphp
 
-<div class="grid gap-4 md:grid-cols-2 mb-6">
+<div class="grid gap-4 md:grid-cols-3 mb-6">
     @foreach ($kartu as $k)
         <div class="rounded-xl border-l-4 p-5 shadow-sm {{ $k['tone'] }}">
             <p class="text-[11px] font-bold tracking-wide">{{ $k['label'] }}</p>
@@ -70,6 +71,9 @@
         @foreach ($data['kritis'] as $b)
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 <span>&#9888; Stok golongan <b>{{ $b['label'] }}</b> di bawah batas minimum ({{ $b['jumlah'] }} dari {{ $b['minimum'] }} kantong).</span>
+                @if ($bisaKelola)
+                    <a href="{{ route('admin.panggilan', ['golongan' => $b['golongan'], 'rhesus' => $b['rhesus']]) }}" class="rounded bg-amber-500 px-3 py-1 font-semibold text-white">Panggil Pendonor (Matching)</a>
+                @endif
             </div>
         @endforeach
         </div>
@@ -103,6 +107,9 @@
 (() => {
     const URL_DATA = @json(route('dashboard.data'));
     const POLLING_MS = {{ (int) config('bloodconnect.polling_detik') * 1000 }};
+    const BISA_PANGGIL = @json($bisaKelola);
+    const URL_PANGGIL = @json(route('admin.panggilan'));
+    const URL_STOK = @json(route('admin.stok'));
     const awal = @json($data);
     const el = (id) => document.getElementById(id);
     const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -136,6 +143,7 @@
     function isi(d) {
         el('k-siap').textContent = fmt(d.ringkasan.siap_pakai);
         el('k-exp').textContent = fmt(d.ringkasan.segera_kedaluwarsa);
+        el('k-pending').textContent = fmt(d.ringkasan.permintaan_pending);
         el('diperbarui').textContent = 'Diperbarui ' + d.diperbarui;
         el('kosong').classList.toggle('hidden', d.ada_data);
 
@@ -148,6 +156,7 @@
         el('peringatan-kritis').innerHTML = d.kritis.map(b => `
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 <span>&#9888; Stok golongan <b>${esc(b.label)}</b> di bawah batas minimum (${b.jumlah} dari ${b.minimum} kantong).</span>
+                ${BISA_PANGGIL ? `<a href="${URL_PANGGIL}?golongan=${encodeURIComponent(b.golongan)}&rhesus=${b.rhesus}" class="rounded bg-amber-500 px-3 py-1 font-semibold text-white">Panggil Pendonor (Matching)</a>` : ''}
             </div>`).join('');
 
         el('daftar-alert').innerHTML = d.alert.length ? d.alert.map(a => `

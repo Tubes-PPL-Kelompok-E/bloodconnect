@@ -37,7 +37,7 @@
         @endif
 
         @if ($errors->any())
-            <div class="rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs p-3">
+            <div data-testid="login-error" class="rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs p-3">
                 {{ $errors->first() }}
             </div>
         @endif
@@ -62,7 +62,7 @@
             <input type="checkbox" name="remember" class="rounded text-red-600"> Ingat Saya
         </label>
 
-        <button class="w-full rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2.5">
+        <button data-testid="login-submit" class="w-full rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2.5">
             Masuk ke Portal BloodConnect &rarr;
         </button>
 

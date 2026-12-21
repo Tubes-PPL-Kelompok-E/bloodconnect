@@ -125,59 +125,6 @@ class PermintaanController extends Controller
         return back()->with('success', "Penerimaan {$permintaan->kode} dikonfirmasi. Permintaan selesai.");
     }
 
-        /** Riwayat penerimaan: permintaan milik rumah sakit ini yang sudah dikonfirmasi diterima. */
-    public function riwayatPenerimaan(Request $request)
-    {
-        $rs = $request->user()->instansiRs();
-
-        return view('rs.penerimaan.index', [
-            'title'      => 'Riwayat Penerimaan Darah',
-            'rs'         => $rs,
-            'permintaan' => PermintaanDarah::where('instansi_id', $rs?->id ?? 0)
-                ->where('status', 'diterima')
-                ->with('kantong')
-                ->orderByDesc('selesai_pada')->orderByDesc('id')
-                ->paginate(10),
-        ]);
-    }
-
-        /** Ubah catatan kondisi kantong pada permintaan yang sudah diterima. */
-    public function ubahCatatan(Request $request, PermintaanDarah $permintaan)
-    {
-        $this->pastikanMilikSaya($request, $permintaan);
-
-        $data = $request->validate(['catatan' => ['nullable', 'string', 'max:500']]);
-        $lama = $permintaan->catatan_penerimaan;
-        $baru = $data['catatan'] ?? null;
-
-        $berhasil = $permintaan->ubahJikaStatus('diterima', ['catatan_penerimaan' => $baru],
-            fn (PermintaanDarah $p) => LogTransaksi::catat('catatan_penerimaan_diubah', 'permintaan', $p->id,
-                "Catatan kondisi penerimaan {$p->kode} diubah.", ['lama' => ['catatan' => $lama], 'baru' => ['catatan' => $baru]]));
-
-        if (! $berhasil) {
-            return back()->withErrors(['permintaan' => 'Catatan hanya dapat diubah pada permintaan yang sudah diterima.']);
-        }
-
-        return back()->with('success', "Catatan penerimaan {$permintaan->kode} diperbarui.");
-    }
-
-        /** Batalkan konfirmasi penerimaan yang salah. */
-    public function batalkanKonfirmasi(Request $request, PermintaanDarah $permintaan, NotifikasiService $notifikasi)
-    {
-        $this->pastikanMilikSaya($request, $permintaan);
-
-        try {
-            $permintaan->batalkanPenerimaan();
-        } catch (\DomainException $e) {
-            return back()->withErrors(['permintaan' => $e->getMessage()]);
-        }
-
-        $notifikasi->kirim($notifikasi->petugasBankDarah(), 'peringatan', "Konfirmasi penerimaan {$permintaan->kode} dibatalkan",
-            "{$request->user()->name} membatalkan konfirmasi penerimaan {$permintaan->kode}; status kembali Dalam Perjalanan.", route('admin.permintaan'));
-
-        return back()->with('success', "Konfirmasi penerimaan {$permintaan->kode} dibatalkan. Status kembali Dalam Perjalanan.");
-    }
-
     /** Admin RS dapat mengubah permintaan selama masih menunggu persetujuan. */
     public function edit(Request $request, PermintaanDarah $permintaan, StokService $stok)
     {

@@ -11,6 +11,14 @@
     @if ($terakhir)<p class="mt-2 text-xs text-gray-500">Donor terakhir: {{ $terakhir->translatedFormat('d F Y') }}</p>@endif
 </section>
 
+@if ($panggilan)
+<section class="mb-4 rounded-xl border border-red-300 bg-red-50 p-5">
+    <p class="text-xs font-bold text-red-700">⚠ PANGGILAN DONOR DARURAT — golongan {{ $panggilan->golonganLengkap() }}</p>
+    <p class="mt-2 text-xs text-gray-700">{{ $panggilan->pesan }}</p>
+    <a href="{{ route('pendonor.panggilan.show', $panggilan) }}" class="mt-3 inline-block rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700">Jawab Panggilan</a>
+</section>
+@endif
+
 <div class="grid gap-4 lg:grid-cols-2">
     <section class="rounded-xl border border-gray-200 bg-white p-5 text-xs">
         <div class="flex items-center justify-between"><h2 class="font-bold">Kegiatan donor terdekat</h2><a href="{{ route('pendonor.kegiatan') }}" class="font-semibold text-red-600">Semua &rarr;</a></div>

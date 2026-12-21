@@ -121,7 +121,13 @@ Route::middleware(['auth', 'role:admin_pmi'])->prefix('admin')->group(function (
     Route::get('uji-saring', [UjiSaringController::class, 'index'])->name('admin.uji-saring');
     Route::post('uji-saring/{kantong}', [UjiSaringController::class, 'store'])->name('admin.uji-saring.store');
     Route::get('uji-saring/{kantong}/berkas', [UjiSaringController::class, 'berkas'])->name('admin.uji-saring.berkas');
-        // Kantong kedaluwarsa dan pemusnahan
+    
+ // Laporan bulanan pasokan + ekspor
+    Route::get('laporan', [LaporanController::class, 'index'])->name('admin.laporan');
+    Route::get('laporan/ekspor/{format}', [LaporanController::class, 'export'])->name('admin.laporan.ekspor');
+
+
+    // Kantong kedaluwarsa dan pemusnahan
     Route::get('kedaluwarsa', [PemusnahanController::class, 'kedaluwarsa'])->name('admin.kedaluwarsa');
     Route::post('kedaluwarsa/periksa', [PemusnahanController::class, 'periksa'])->name('admin.kedaluwarsa.periksa');
 

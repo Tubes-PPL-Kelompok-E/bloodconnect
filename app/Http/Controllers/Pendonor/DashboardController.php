@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\KegiatanDonor;
 use Illuminate\Http\Request;
 
-/** Dashboard pendonor: status kelayakan, kegiatan terdekat, riwayat. */
+/** Dashboard pendonor: status kelayakan, panggilan darurat, kegiatan terdekat, riwayat. */
 class DashboardController extends Controller
 {
     use Concerns;
@@ -25,6 +25,7 @@ class DashboardController extends Controller
             'layakDari'  => $pendonor->tanggalLayak(),
             'layak'      => $pendonor->layakPada(),
             'totalDonor' => $pendonor->donasi()->count(),
+            'panggilan'  => $pendonor->panggilan()->where('status', 'terkirim')->first(),
             'kegiatan'   => KegiatanDonor::terbuka()->withCount('pendaftaran')->orderBy('tanggal')->limit(3)->get(),
             'terdaftar'  => $pendonor->pendaftaran()->pluck('kegiatan_id')->all(),
             'riwayat'    => $pendonor->donasi()->with('kegiatan')->limit(3)->get(),

@@ -55,38 +55,19 @@
 </div>
 
 <section class="mt-4 rounded-xl border border-gray-200 bg-white overflow-x-auto">
-    <div class="flex flex-wrap items-center justify-between gap-2 p-4 text-xs">
-        <span class="font-bold">Riwayat Panggilan</span>
-        <form method="GET" action="{{ route('admin.panggilan') }}" class="flex items-center gap-2">
-            <select name="status" class="{{ $inp }}" onchange="this.form.submit()">
-                <option value="">Semua status</option>
-                @foreach (\App\Models\PanggilanPendonor::STATUS as $v => $l)
-                    <option value="{{ $v }}" @selected($status === $v)>{{ $l }}</option>
-                @endforeach
-            </select>
-        </form>
-    </div>
+    <div class="p-4 text-xs font-bold">Riwayat Panggilan</div>
     <table class="w-full text-xs">
-        <thead class="text-left text-[10px] uppercase tracking-wide text-gray-500 border-y bg-gray-50"><tr><th class="p-3">Dikirim</th><th class="p-3">Pendonor</th><th class="p-3">Gol.</th><th class="p-3">Pesan</th><th class="p-3">Status</th><th class="p-3">Direspons</th><th class="p-3">Aksi</th></tr></thead>
+        <thead class="text-left text-[10px] uppercase tracking-wide text-gray-500 border-y bg-gray-50"><tr><th class="p-3">Dikirim</th><th class="p-3">Pendonor</th><th class="p-3">Gol.</th><th class="p-3">Status</th><th class="p-3">Direspons</th><th class="p-3">Aksi</th></tr></thead>
         <tbody>
         @forelse ($rekap as $c)
             <tr class="border-b last:border-0">
                 <td class="p-3 text-gray-500">{{ $c->dikirim_pada->format('Y-m-d H:i') }}</td>
                 <td class="p-3 font-semibold">{{ $c->pendonor->nama }}</td>
                 <td class="p-3 font-bold text-red-600">{{ $c->golonganLengkap() }}</td>
-                <td class="p-3 max-w-xs truncate text-gray-600" title="{{ $c->pesan }}">{{ $c->pesan }}</td>
                 <td class="p-3"><span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $tone[$c->status] }}">{{ \App\Models\PanggilanPendonor::STATUS[$c->status] }}</span></td>
                 <td class="p-3 text-gray-500">{{ $c->direspons_pada?->format('Y-m-d H:i') ?? '-' }}</td>
                 <td class="p-3">
                     @if ($c->status === 'terkirim')
-                        <details class="mb-1">
-                            <summary class="inline-block cursor-pointer rounded-md border border-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-700 hover:bg-gray-50">Ubah</summary>
-                            <form method="POST" action="{{ route('admin.panggilan.update', $c) }}" class="mt-2 w-64">
-                                @csrf @method('PUT')
-                                <textarea name="pesan" rows="3" required maxlength="500" class="w-full {{ $inp }}">{{ $c->pesan }}</textarea>
-                                <button class="mt-1 rounded-md bg-gray-800 px-2 py-1 text-[10px] font-semibold text-white">Simpan</button>
-                            </form>
-                        </details>
                         <form method="POST" action="{{ route('admin.panggilan.tarik', $c) }}" onsubmit="return confirm('Tarik panggilan ini?')">@csrf @method('DELETE')
                             <button class="rounded-md border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-600 hover:bg-red-50">Tarik</button>
                         </form>
@@ -96,7 +77,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="7" class="p-6 text-center text-gray-500">Belum ada panggilan dikirim.</td></tr>
+            <tr><td colspan="6" class="p-6 text-center text-gray-500">Belum ada panggilan dikirim.</td></tr>
         @endforelse
         </tbody>
     </table>

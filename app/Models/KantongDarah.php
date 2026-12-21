@@ -5,7 +5,6 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class KantongDarah extends Model
 {
@@ -40,8 +39,10 @@ class KantongDarah extends Model
     public const STATUS = [
         'karantina'   => 'Karantina',
         'ready'       => 'Ready',
+        'reserved'    => 'Reserved',
         'ditahan'     => 'Ditahan',
         'kedaluwarsa' => 'Kedaluwarsa',
+        'terpakai'    => 'Terpakai',
         'dimusnahkan' => 'Dimusnahkan',
     ];
 
@@ -89,10 +90,5 @@ class KantongDarah extends Model
             'rhesus'     => $this->rhesus,
             'komponen'   => $this->komponen,
         ];
-    }
-
-        public function pemusnahan(): HasOne
-    {
-        return $this->hasOne(PemusnahanKantong::class, 'kantong_id');
     }
 }

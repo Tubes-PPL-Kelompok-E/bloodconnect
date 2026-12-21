@@ -21,7 +21,6 @@ class PanggilanController extends Controller
         $golongan = in_array($request->query('golongan'), ['A', 'B', 'AB', 'O'], true) ? $request->query('golongan') : null;
         $rhesus = in_array($request->query('rhesus'), ['pos', 'neg'], true) ? $request->query('rhesus') : null;
         $kota = $request->has('kota') ? $request->query('kota') : Instansi::where('tipe', 'pmi')->orderBy('id')->value('kota');
-        $status = in_array($request->query('status'), array_keys(PanggilanPendonor::STATUS), true) ? $request->query('status') : null;
 
         $kandidat = ($golongan && $rhesus)
             ? $this->panggilan->cariPendonorSesuai($golongan, $rhesus, $kota ?: null)
@@ -33,10 +32,7 @@ class PanggilanController extends Controller
             'rhesus'   => $rhesus,
             'kota'     => $kota,
             'kandidat' => $kandidat,
-                        'rekap'    => PanggilanPendonor::with(['pendonor', 'pengirim'])
-                ->when($status, fn ($q) => $q->where('status', $status))
-                ->orderByDesc('dikirim_pada')->orderByDesc('id')->paginate(10)->withQueryString(),
-            'status'   => $status,
+            'rekap'    => PanggilanPendonor::with(['pendonor', 'pengirim'])->orderByDesc('dikirim_pada')->orderByDesc('id')->paginate(10),
             'hitung'   => PanggilanPendonor::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
         ]);
     }
@@ -62,7 +58,7 @@ class PanggilanController extends Controller
             ? $redirect->with('success', "{$terkirim} panggilan terkirim sebagai notifikasi dalam aplikasi.")
             : $redirect->withErrors(['panggilan' => 'Tidak ada panggilan terkirim: pendonor yang dipilih tidak sesuai, belum layak, atau sudah dipanggil.']);
     }
-    
+
     /** Tarik panggilan yang belum dijawab pendonor. */
     public function tarik(Request $request, PanggilanPendonor $panggilan)
     {
@@ -74,23 +70,4 @@ class PanggilanController extends Controller
 
         return back()->with('success', 'Panggilan ditarik. Pendonor diberi tahu.');
     }
-
-    
-    /** Ubah pesan panggilan yang belum dijawab pendonor. */
-    public function update(Request $request, PanggilanPendonor $panggilan)
-    {
-        $data = $request->validate(
-            ['pesan' => ['required', 'string', 'max:500']],
-            ['pesan.required' => 'Pesan panggilan wajib diisi.']
-        );
-
-        try {
-            $this->panggilan->ubahPesan($panggilan, $data['pesan'], $request->user());
-        } catch (PendaftaranDitolak $e) {
-            return back()->withErrors(['panggilan' => $e->getMessage()]);
-        }
-
-        return back()->with('success', 'Pesan panggilan diubah. Pendonor diberi tahu.');
-    }
-
 }

@@ -55,14 +55,13 @@ class KantongDarahTest extends TestCase
 
     public function test_kode_batch_otomatis_jika_kosong(): void
     {
-        \Carbon\Carbon::setTestNow('2026-10-07');
-        $tgl = '2026-10-06';
+        $tgl = now()->subDays(3)->toDateString();
+        $kode = 'BATCH-' . now()->subDays(3)->format('Ymd') . '-A';
         $this->post('/admin/kantong-darah', $this->payload(['kode_batch' => '', 'tanggal_donor' => $tgl]));
         $this->post('/admin/kantong-darah', $this->payload(['kode_batch' => '', 'tanggal_donor' => $tgl]));
 
-        $this->assertDatabaseHas('kantong_darah', ['kode_batch' => 'BATCH-20261006-A01']);
-        $this->assertDatabaseHas('kantong_darah', ['kode_batch' => 'BATCH-20261006-A02']);
-        \Carbon\Carbon::setTestNow();
+        $this->assertDatabaseHas('kantong_darah', ['kode_batch' => $kode . '01']);
+        $this->assertDatabaseHas('kantong_darah', ['kode_batch' => $kode . '02']);
     }
 
     public function test_kode_batch_harus_unik(): void
@@ -97,8 +96,8 @@ class KantongDarahTest extends TestCase
         $this->post('/admin/kantong-darah', $this->payload());
 
         $this->getJson('/admin/kantong-darah/cek-batch?kode=BATCH-TEST-A01')->assertJson(['tersedia' => false]);
-        $this->getJson('/admin/kantong-darah/cek-batch?kode=BATCH-BARU-A01&tanggal=2026-10-06&golongan=A')
-            ->assertJson(['tersedia' => true, 'saran' => 'BATCH-20261006-A01']);
+        $this->getJson('/admin/kantong-darah/cek-batch?kode=BATCH-BARU-A01&tanggal=' . now()->subDays(3)->toDateString() . '&golongan=A')
+            ->assertJson(['tersedia' => true, 'saran' => 'BATCH-' . now()->subDays(3)->format('Ymd') . '-A01']);
     }
 
     public function test_stok_urut_fefo_pencarian_dan_filter(): void

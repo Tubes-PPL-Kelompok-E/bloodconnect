@@ -171,34 +171,6 @@ class PermintaanDarah extends Model
         });
     }
 
-        /**
-     * Batalkan konfirmasi penerimaan yang salah: status kembali Dalam Perjalanan dan kantong kembali Reserved
-     * dalam satu transaksi.
-     *
-     * @throws \DomainException bila status bukan Diterima
-     */
-    public function batalkanPenerimaan(): void
-    {
-        DB::transaction(function () {
-            $p = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
-
-            if ($p->status !== 'diterima') {
-                throw new \DomainException('Hanya permintaan yang sudah diterima yang konfirmasinya dapat dibatalkan.');
-            }
-
-            $p->kantong()->where('kantong_darah.status', 'terpakai')
-                ->update(['status' => 'reserved', 'lokasi_simpan' => "Dialokasikan {$p->kode}"]);
-            $p->update(['status' => 'dalam_perjalanan', 'selesai_pada' => null, 'kondisi_bermasalah' => false, 'catatan_penerimaan' => null]);
-            $this->setRawAttributes($p->getAttributes(), true);
-
-            LogTransaksi::catat(
-                'penerimaan_dibatalkan', 'permintaan', $p->id,
-                "Konfirmasi penerimaan {$p->kode} dibatalkan; status kembali Dalam Perjalanan.",
-                ['lama' => ['status' => 'diterima'], 'baru' => ['status' => 'dalam_perjalanan']]
-            );
-        });
-    }
-    
     public function scopeMenunggu(Builder $query): Builder
     {
         return $query->where('status', 'menunggu');
