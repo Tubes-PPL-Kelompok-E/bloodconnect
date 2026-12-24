@@ -203,6 +203,8 @@ def buat_backup(driver):
     klik(driver, By.XPATH, "//button[normalize-space()='Buat Backup Sekarang']")
     pesan = WebDriverWait(driver, 60).until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, f"{KOTAK_SUKSES[1]}, {KOTAK_ERROR[1]}"))).text
+    if "Backup dibuat:" not in pesan and "pg_dump" in pesan:
+        pytest.skip(f"pg_dump tidak tersedia bagi server aplikasi (tambahkan ke PATH atau set BACKUP_PG_BIN): {pesan}")
     assert "Backup dibuat:" in pesan, pesan
     return re.search(r"bloodconnect-\d{8}-\d{6}\.dump", pesan).group(0)
 

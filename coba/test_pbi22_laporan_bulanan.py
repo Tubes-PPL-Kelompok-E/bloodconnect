@@ -213,7 +213,7 @@ def test_rekap_menampilkan_delapan_golongan_dan_total(driver):
     baris = tabel_rekap(driver)
     assert len(baris) == 9                                  # 4 golongan x 2 rhesus + baris total
     assert baris[0].text.startswith("Gol. A (+)")
-    assert baris[-1].text.startswith("Total Keseluruhan")
+    assert baris[-1].text.upper().startswith("TOTAL KESELURUHAN")   # CSS uppercase memengaruhi teks Selenium
 
 
 def test_total_sama_dengan_jumlah_baris_golongan(driver):
