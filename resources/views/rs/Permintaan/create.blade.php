@@ -3,31 +3,34 @@
 @php
     $inp = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500';
     $komponen = \App\Models\KantongDarah::KOMPONEN;
+    $p = $permintaan ?? null;   // terisi hanya pada halaman Ubah Permintaan
+    $ubah = $p !== null;
 @endphp
 <div class="grid gap-4 lg:grid-cols-3">
-<form method="POST" action="{{ route('rs.permintaan.store') }}" class="lg:col-span-2 rounded-xl border border-gray-200 bg-white p-5 space-y-4">
+<form method="POST" action="{{ $ubah ? route('rs.permintaan.update', $p) : route('rs.permintaan.store') }}" class="lg:col-span-2 rounded-xl border border-gray-200 bg-white p-5 space-y-4">
     @csrf
-    <div><h1 class="text-xl font-bold text-gray-900">Ajukan Permintaan Darah</h1><p class="mt-1 text-xs text-gray-500">{{ $rs?->nama ?? 'Rumah sakit belum terhubung' }} → UTD PMI</p></div>
+    @if ($ubah) @method('PUT') @endif
+    <div><h1 class="text-xl font-bold text-gray-900">{{ $ubah ? 'Ubah Permintaan Darah' : 'Ajukan Permintaan Darah' }}</h1><p class="mt-1 text-xs text-gray-500">{{ $rs?->nama ?? 'Rumah sakit belum terhubung' }} → UTD PMI</p></div>
 
     <fieldset class="grid grid-cols-2 gap-3 text-xs">
         <legend class="mb-1 font-semibold">Prioritas</legend>
-        <label class="flex items-center gap-2 rounded-lg border p-3"><input type="radio" name="prioritas" value="rutin" @checked(old('prioritas', 'rutin') === 'rutin')> Rutin / terencana</label>
-        <label class="flex items-center gap-2 rounded-lg border border-red-200 p-3"><input type="radio" name="prioritas" value="cito" @checked(old('prioritas') === 'cito')> <b class="text-red-600">CITO / darurat</b></label>
+        <label class="flex items-center gap-2 rounded-lg border p-3"><input type="radio" name="prioritas" value="rutin" @checked(old('prioritas', $p?->prioritas ?? 'rutin') === 'rutin')> Rutin / terencana</label>
+        <label class="flex items-center gap-2 rounded-lg border border-red-200 p-3"><input type="radio" name="prioritas" value="cito" @checked(old('prioritas', $p?->prioritas) === 'cito')> <b class="text-red-600">CITO / darurat</b></label>
     </fieldset>
 
     <div class="grid gap-4 sm:grid-cols-3">
-        <div><label class="mb-1 block text-xs font-semibold">Nama pasien</label><input name="nama_pasien" value="{{ old('nama_pasien') }}" required class="{{ $inp }}"></div>
-        <div><label class="mb-1 block text-xs font-semibold">No. rekam medis</label><input name="no_rm" value="{{ old('no_rm') }}" required class="{{ $inp }}"></div>
-        <div><label class="mb-1 block text-xs font-semibold">Ruang</label><input name="ruang" value="{{ old('ruang') }}" class="{{ $inp }}"></div>
+        <div><label class="mb-1 block text-xs font-semibold">Nama pasien</label><input name="nama_pasien" value="{{ old('nama_pasien', $p?->nama_pasien) }}" required class="{{ $inp }}"></div>
+        <div><label class="mb-1 block text-xs font-semibold">No. rekam medis</label><input name="no_rm" value="{{ old('no_rm', $p?->no_rm) }}" required class="{{ $inp }}"></div>
+        <div><label class="mb-1 block text-xs font-semibold">Ruang</label><input name="ruang" value="{{ old('ruang', $p?->ruang) }}" class="{{ $inp }}"></div>
     </div>
     <div class="grid gap-4 sm:grid-cols-4">
-        <div><label class="mb-1 block text-xs font-semibold">Komponen</label><select name="komponen" id="f-komponen" class="{{ $inp }}">@foreach ($komponen as $v => $l)<option value="{{ $v }}" @selected(old('komponen', 'prc') === $v)>{{ strtoupper($v) }}</option>@endforeach</select></div>
-        <div><label class="mb-1 block text-xs font-semibold">Golongan</label><select name="golongan" id="f-golongan" class="{{ $inp }}">@foreach (['A','B','AB','O'] as $g)<option value="{{ $g }}" @selected(old('golongan', 'A') === $g)>{{ $g }}</option>@endforeach</select></div>
-        <div><label class="mb-1 block text-xs font-semibold">Rhesus</label><select name="rhesus" id="f-rhesus" class="{{ $inp }}"><option value="pos" @selected(old('rhesus', 'pos') === 'pos')>Positif (+)</option><option value="neg" @selected(old('rhesus') === 'neg')>Negatif (-)</option></select></div>
-        <div><label class="mb-1 block text-xs font-semibold">Jumlah kantong</label><input type="number" name="jumlah" id="f-jumlah" min="1" max="50" value="{{ old('jumlah', 1) }}" required class="{{ $inp }}"></div>
+        <div><label class="mb-1 block text-xs font-semibold">Komponen</label><select name="komponen" id="f-komponen" class="{{ $inp }}">@foreach ($komponen as $v => $l)<option value="{{ $v }}" @selected(old('komponen', $p?->komponen ?? 'prc') === $v)>{{ strtoupper($v) }}</option>@endforeach</select></div>
+        <div><label class="mb-1 block text-xs font-semibold">Golongan</label><select name="golongan" id="f-golongan" class="{{ $inp }}">@foreach (['A','B','AB','O'] as $g)<option value="{{ $g }}" @selected(old('golongan', $p?->golongan ?? 'A') === $g)>{{ $g }}</option>@endforeach</select></div>
+        <div><label class="mb-1 block text-xs font-semibold">Rhesus</label><select name="rhesus" id="f-rhesus" class="{{ $inp }}"><option value="pos" @selected(old('rhesus', $p?->rhesus ?? 'pos') === 'pos')>Positif (+)</option><option value="neg" @selected(old('rhesus', $p?->rhesus) === 'neg')>Negatif (-)</option></select></div>
+        <div><label class="mb-1 block text-xs font-semibold">Jumlah kantong</label><input type="number" name="jumlah" id="f-jumlah" min="1" max="50" value="{{ old('jumlah', $p?->jumlah ?? 1) }}" required class="{{ $inp }}"></div>
     </div>
     <p id="info-stok" class="rounded-lg bg-gray-50 p-3 text-xs text-gray-600" aria-live="polite"></p>
-    <button class="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700">Kirim Permintaan</button>
+    <button class="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700">{{ $ubah ? 'Simpan Perubahan' : 'Kirim Permintaan' }}</button>
 </form>
 
 <section class="rounded-xl border border-gray-200 bg-white p-5 text-xs">

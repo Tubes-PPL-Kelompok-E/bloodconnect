@@ -74,6 +74,7 @@
 <div class="flex gap-2 text-xs font-semibold">
     <a href="{{ route('rs.permintaan') }}" class="rounded border px-3 py-2 text-gray-700">&larr; Daftar Permintaan</a>
     @if ($p->status === 'menunggu')
+        <a href="{{ route('rs.permintaan.edit', $p) }}" class="rounded border px-3 py-2 text-gray-700">Ubah Permintaan</a>
         <form method="POST" action="{{ route('rs.permintaan.batalkan', $p) }}" onsubmit="return confirm('Batalkan permintaan ini?')">@csrf @method('PATCH')<button class="rounded border border-red-300 px-3 py-2 text-red-600">Batalkan Permintaan</button></form>
     @endif
 </div>

@@ -197,14 +197,15 @@ def unduh(driver, url):
 
 def buat_backup(driver):
     """Klik 'Buat Backup Sekarang' dan kembalikan nama berkas yang dilaporkan aplikasi.
-    Membutuhkan pg_dump (di PATH atau lewat BACKUP_PG_BIN pada .env aplikasi)."""
+    Membutuhkan pg_dump (di PATH atau lewat PG_BIN_PATH pada .env aplikasi)."""
     login(driver, "admin_pmi")
     buka(driver, "/admin/backup")
     klik(driver, By.XPATH, "//button[normalize-space()='Buat Backup Sekarang']")
     pesan = WebDriverWait(driver, 60).until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, f"{KOTAK_SUKSES[1]}, {KOTAK_ERROR[1]}"))).text
-    if "Backup dibuat:" not in pesan and "pg_dump" in pesan:
-        pytest.skip(f"pg_dump tidak tersedia bagi server aplikasi (tambahkan ke PATH atau set BACKUP_PG_BIN): {pesan}")
+    tidak_ditemukan = ("not recognized", "not found", "tidak ditemukan", "tidak dikenali", "No such file")
+    if "Backup dibuat:" not in pesan and any(k in pesan for k in tidak_ditemukan):
+        pytest.skip(f"pg_dump tidak ditemukan oleh server aplikasi (tambahkan ke PATH atau isi PG_BIN_PATH di .env, lalu php artisan config:clear dan restart serve): {pesan}")
     assert "Backup dibuat:" in pesan, pesan
     return re.search(r"bloodconnect-\d{8}-\d{6}\.dump", pesan).group(0)
 

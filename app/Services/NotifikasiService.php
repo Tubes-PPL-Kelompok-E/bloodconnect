@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AturanPeringatan;
 use App\Models\Notifikasi;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -43,5 +44,16 @@ class NotifikasiService
     public function petugasBankDarah(): Collection
     {
         return User::role('admin_pmi')->get();
+    }
+
+    /**
+     * Penerima sebuah aturan peringatan (PBI-16): semua Petugas Bank Darah bila penerima tidak dipilih,
+     * atau satu akun tertentu. Akun yang sudah dinonaktifkan tidak menerima apa pun.
+     */
+    public function penerimaAturan(AturanPeringatan $aturan): Collection
+    {
+        return User::role('admin_pmi')
+            ->when($aturan->penerima_id, fn ($q) => $q->whereKey($aturan->penerima_id))
+            ->get();
     }
 }

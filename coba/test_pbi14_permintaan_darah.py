@@ -340,9 +340,6 @@ def test_permintaan_cito_tampil_paling_atas_di_daftar_admin(driver):
     cek_hasil(driver, "sukses", "ditolak")
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "TEMUAN: halaman /rs/permintaan/{id}/ubah memakai form 'Ajukan Permintaan Darah' yang kosong dan mengirim ke "
-    "rute simpan (membuat permintaan baru), bukan memperbarui permintaan; tidak ada tautan menuju halaman ini."))
 def test_rs_mengubah_permintaan_yang_menunggu(driver):
     kode = ajukan(driver)
     buka(driver, LACAK[kode] + "/ubah")
